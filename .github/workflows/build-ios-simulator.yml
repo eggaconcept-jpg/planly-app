@@ -1,5 +1,9 @@
 name: Build Planly for iOS (unsigned validation)
 
+concurrency:
+  group: planly-${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
 on:
   workflow_dispatch:
   push:
