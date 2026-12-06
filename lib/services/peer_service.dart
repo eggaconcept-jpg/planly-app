@@ -79,6 +79,7 @@ class PlanlyPeerService {
 
     switch (packet['type']) {
       case 'hello':
+      case 'peer-present':
         // Deterministic offerer selection prevents both peers creating offers.
         if (peerId.compareTo(from) < 0) {
           await _createOffer(from);
