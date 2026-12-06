@@ -820,6 +820,10 @@ class _SharedProjectPageState extends State<SharedProjectPage> {
   List<Map<String, Object?>> _tasks = [];
   String? _participantName;
   bool _loading = true;
+  PlanlyPeerService? _peerService;
+  StreamSubscription<Map<String, dynamic>>? _peerMessageSubscription;
+  StreamSubscription<String>? _peerEventSubscription;
+  String _connectionStatus = 'Connecting to project...';
 
   @override
   void initState() {
@@ -843,6 +847,66 @@ class _SharedProjectPageState extends State<SharedProjectPage> {
       _participantName = name!.trim();
       _loading = false;
     });
+    await _connectToProject();
+  }
+
+  Future<void> _connectToProject() async {
+    final endpoint = await widget.database.getSetting('signaling_url');
+    final shareId = await widget.database.getProjectShareId(widget.projectId);
+    if (endpoint == null || endpoint.isEmpty || shareId == null) {
+      if (mounted) setState(() => _connectionStatus = 'Set up the connection service to enable live sharing.');
+      return;
+    }
+    final service = PlanlyPeerService(signalingBaseUrl: endpoint);
+    _peerService = service;
+    _peerMessageSubscription = service.messages.listen((packet) async {
+      if (packet['type'] != 'snapshot' || packet['snapshot'] is! Map) return;
+      final snapshot = Map<String, dynamic>.from(packet['snapshot'] as Map);
+      final project = snapshot['project'];
+      if (project is! Map || project['share_id'] != shareId) return;
+      try {
+        await widget.database.mergeProjectSnapshot(snapshot);
+        await _loadTasks();
+      } catch (_) {
+        if (mounted) setState(() => _connectionStatus = 'Could not merge a project update.');
+      }
+    });
+    _peerEventSubscription = service.peerEvents.listen((event) {
+      if (event.startsWith('data-open:')) {
+        _broadcastSnapshot();
+      } else if (mounted) {
+        setState(() => _connectionStatus = event);
+      }
+    });
+    try {
+      await service.joinRoom(shareId);
+      if (mounted) setState(() => _connectionStatus = 'Connected to invitation room; waiting for peers.');
+    } catch (error) {
+      if (mounted) setState(() => _connectionStatus = 'Connection unavailable: $error');
+    }
+  }
+
+  Future<void> _broadcastSnapshot() async {
+    final service = _peerService;
+    if (service == null) return;
+    final snapshot = await widget.database.getProjectSnapshot(widget.projectId);
+    if (snapshot != null) {
+      service.sendProjectPacket({'type': 'snapshot', 'snapshot': snapshot});
+    }
+  }
+
+  Future<void> _shareProject() async {
+    final shareId = await widget.database.getProjectShareId(widget.projectId);
+    if (shareId == null) return;
+    final link = Uri(
+      scheme: 'planly',
+      host: 'join',
+      pathSegments: [shareId],
+      queryParameters: {'name': widget.projectName},
+    );
+    await SharePlus.instance.share(
+      ShareParams(text: 'Join my Planly project: $link'),
+    );
   }
 
   Future<String?> _askForName() async {
@@ -905,6 +969,7 @@ class _SharedProjectPageState extends State<SharedProjectPage> {
     if (title == null || title.isEmpty) return;
     await widget.database.addProjectTask(widget.projectId, title, name);
     await _loadTasks();
+    await _broadcastSnapshot();
   }
 
   Future<void> _toggleTask(Map<String, Object?> task, bool done) async {
@@ -912,6 +977,7 @@ class _SharedProjectPageState extends State<SharedProjectPage> {
     if (name == null) return;
     await widget.database.setProjectTaskDone(task['id'] as int, done, name);
     await _loadTasks();
+    await _broadcastSnapshot();
   }
 
   Future<void> _changeName() async {
@@ -938,11 +1004,24 @@ class _SharedProjectPageState extends State<SharedProjectPage> {
   }
 
   @override
+  void dispose() {
+    _peerMessageSubscription?.cancel();
+    _peerEventSubscription?.cancel();
+    _peerService?.dispose();
+    super.dispose();
+  }
+
+  @override
   Widget build(BuildContext context) {
     return Scaffold(
       appBar: AppBar(
         title: Text(widget.projectName),
         actions: [
+          IconButton(
+            tooltip: 'Share project invitation',
+            onPressed: _shareProject,
+            icon: const Icon(Icons.share_outlined),
+          ),
           IconButton(
             tooltip: 'Change display name',
             onPressed: _changeName,
@@ -963,10 +1042,20 @@ class _SharedProjectPageState extends State<SharedProjectPage> {
                   children: [
                     Card(
                       elevation: 0,
-                      child: ListTile(
-                        leading: const Icon(Icons.badge_outlined),
-                        title: Text('You are $_participantName'),
-                        subtitle: const Text('Your name is shown when you add or complete a task.'),
+                      child: Column(
+                        children: [
+                          ListTile(
+                            leading: const Icon(Icons.badge_outlined),
+                            title: Text('You are $_participantName'),
+                            subtitle: const Text('Your name is shown when you add or complete a task.'),
+                          ),
+                          const Divider(height: 1),
+                          ListTile(
+                            leading: const Icon(Icons.sync),
+                            title: const Text('Project connection'),
+                            subtitle: Text(_connectionStatus),
+                          ),
+                        ],
                       ),
                     ),
                     const SizedBox(height: 12),
@@ -1016,6 +1105,7 @@ class _SharedProjectPageState extends State<SharedProjectPage> {
                               onPressed: () async {
                                 await widget.database.deleteProjectTask(task['id'] as int);
                                 await _loadTasks();
+                                await _broadcastSnapshot();
                               },
                             ),
                           ),
