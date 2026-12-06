@@ -1,11 +1,27 @@
 import 'package:flutter/material.dart';
+import 'package:supabase_flutter/supabase_flutter.dart';
 
+import 'config/supabase_config.dart';
 import 'models/planly_task.dart';
 import 'services/task_database.dart';
 import 'services/notification_service.dart';
 
-void main() {
+Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
+
+  SupabaseConfig.logConfigurationStatus();
+  if (SupabaseConfig.isConfigured) {
+    try {
+      await Supabase.initialize(
+        url: SupabaseConfig.projectUrl,
+        anonKey: SupabaseConfig.publishableKey,
+      );
+    } catch (error, stackTrace) {
+      debugPrint('Planly: Supabase initialization failed: $error');
+      debugPrintStack(stackTrace: stackTrace);
+    }
+  }
+
   runApp(const PlanlyApp());
 }
 
