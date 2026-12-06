@@ -4,6 +4,7 @@ import 'package:supabase_flutter/supabase_flutter.dart';
 
 import 'config/supabase_config.dart';
 import 'auth/auth_gate.dart';
+import 'account/account_page.dart';
 import 'l10n/app_strings.dart';
 import 'models/planly_task.dart';
 import 'services/task_database.dart';
@@ -674,7 +675,7 @@ class _PlannerHomePageState extends State<PlannerHomePage> {
           IconButton(
             tooltip: 'Profile',
             onPressed: SupabaseConfig.isConfigured
-                ? () => Supabase.instance.client.auth.signOut()
+                ? () => Navigator.of(context).push(MaterialPageRoute(builder: (_) => const AccountPage()))
                 : null,
             icon: const CircleAvatar(radius: 16, child: Icon(Icons.person_outline, size: 19)),
           ),
