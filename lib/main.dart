@@ -19,6 +19,34 @@ Future<void> main() async {
 }
 
 final GlobalKey<NavigatorState> planlyNavigatorKey = GlobalKey<NavigatorState>();
+Future<void> _openPlanlyInvite(Uri uri) async {
+  if (uri.scheme != 'planly' || uri.host != 'join' || uri.pathSegments.isEmpty) return;
+  final shareId = uri.pathSegments.first;
+  final valid = shareId.length >= 20 &&
+      shareId.length <= 80 &&
+      shareId.split('').every((ch) => RegExp(r'[A-Za-z0-9_-]').hasMatch(ch));
+  if (!valid) return;
+  final database = TaskDatabase.instance;
+  final relay = uri.queryParameters['relay'];
+  if (relay != null) {
+    final relayUri = Uri.tryParse(relay);
+    if (relayUri != null && relayUri.scheme == 'https' && relayUri.host.isNotEmpty) {
+      await database.saveSetting('signaling_url', '${relayUri.scheme}://${relayUri.authority}');
+    }
+  }
+  final projectName = uri.queryParameters['name'] ?? 'Shared project';
+  final projectId = await database.getOrCreateSharedProject(shareId, name: projectName);
+  final projects = await database.getSharedProjects();
+  final project = projects.firstWhere((item) => item['id'] == projectId);
+  planlyNavigatorKey.currentState?.push(MaterialPageRoute(
+    builder: (_) => SharedProjectPage(
+      database: database,
+      projectId: projectId,
+      projectName: project['name'] as String,
+    ),
+  ));
+}
+
 
 class PlanlyApp extends StatefulWidget {
   const PlanlyApp({super.key});
@@ -38,9 +66,51 @@ class _PlanlyAppState extends State<PlanlyApp> {
   }
 
   Future<void> _handleIncomingLink(Uri uri) async {
-    if (uri.scheme != 'planly' || uri.host != 'join' || uri.pathSegments.isEmpty) return;
-    final shareId = uri.pathSegments.first;
-    if (!RegExp(r'^[A-Za-z0-9_-]{20,80}
+    if (uri.scheme != 'planly' || uri.host != 'join') return;
+    final database = TaskDatabase.instance;
+    final accepted = await database.getSetting('legal_acceptance_v2');
+    if (accepted == null || accepted.isEmpty) {
+      await database.saveSetting('pending_invite', uri.toString());
+      return;
+    }
+    await _openPlanlyInvite(uri);
+  }
+
+  @override
+  void dispose() {
+    _linkSubscription?.cancel();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return ValueListenableBuilder<Locale>(
+      valueListenable: PlanlyLocale.current,
+      builder: (context, locale, child) => MaterialApp(
+        navigatorKey: planlyNavigatorKey,
+        locale: locale,
+        supportedLocales: PlanlyLocale.supported,
+        localizationsDelegates: const [
+          PlanlyStringsDelegate(),
+          DefaultMaterialLocalizations.delegate,
+          DefaultWidgetsLocalizations.delegate,
+          DefaultCupertinoLocalizations.delegate,
+        ],
+        title: 'Planly',
+        debugShowCheckedModeBanner: false,
+        theme: ThemeData(
+          useMaterial3: true,
+          colorScheme: ColorScheme.fromSeed(
+            seedColor: const Color(0xFF6750A4),
+            brightness: Brightness.light,
+          ),
+          scaffoldBackgroundColor: const Color(0xFFF8F7FC),
+        ),
+        home: const ConsentGate(),
+      ),
+    );
+  }
+}
 
 class ConsentGate extends StatefulWidget {
   const ConsentGate({super.key});
@@ -71,11 +141,18 @@ class _ConsentGateState extends State<ConsentGate> {
 
   Future<void> _accept() async {
     if (!_checked) return;
-    await TaskDatabase.instance.saveSetting(
+    final database = TaskDatabase.instance;
+    await database.saveSetting(
       'legal_acceptance_v2',
       DateTime.now().toUtc().toIso8601String(),
     );
     if (mounted) setState(() => _accepted = true);
+    final pending = await database.getSetting('pending_invite');
+    if (pending != null && pending.isNotEmpty) {
+      await database.saveSetting('pending_invite', '');
+      await Future<void>.delayed(const Duration(milliseconds: 150));
+      await _openPlanlyInvite(Uri.parse(pending));
+    }
   }
 
   void _openLegal(bool privacy) {
