@@ -27,7 +27,7 @@ class AppStrings {
       'legal_title':'Before you continue','legal_body':'Please review the legal information. You must accept the Terms and Conditions to create an account. The Privacy Policy explains how personal data is handled.',
       'accept_terms_error':'Please accept the Terms and Conditions to continue.',
       'legal_draft':'This document is a draft and is not yet the final legal policy. The app owner must complete and verify the company details, purposes, legal bases, recipients, retention periods and contact information before public launch.',
-      'forgot':'Forgot password?','reset_sent':'Password reset instructions sent to your email.',
+      'reset_sent':'Password reset instructions sent to your email.',
       'confirm_email':'Account created. Check your email to confirm your address.',
       'account_ready':'Your account is ready.','error':'Something went wrong. Please try again.',
       'valid_email':'Enter a valid email address.','password_length':'Use at least 8 characters.',
