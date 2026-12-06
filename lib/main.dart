@@ -891,7 +891,7 @@ class _SharedProjectPageState extends State<SharedProjectPage> {
     if (service == null) return;
     final snapshot = await widget.database.getProjectSnapshot(widget.projectId);
     if (snapshot != null) {
-      service.sendProjectPacket({'type': 'snapshot', 'snapshot': snapshot});
+      await service.sendProjectPacket({'type': 'snapshot', 'snapshot': snapshot});
     }
   }
 
@@ -1016,7 +1016,7 @@ class _SharedProjectPageState extends State<SharedProjectPage> {
   void dispose() {
     _peerMessageSubscription?.cancel();
     _peerEventSubscription?.cancel();
-    _peerService?.dispose();
+    if (_peerService != null) unawaited(_peerService!.dispose());
     super.dispose();
   }
 
