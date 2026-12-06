@@ -111,6 +111,11 @@ alter table public.workspaces enable row level security;
 alter table public.workspace_members enable row level security;
 alter table public.shared_tasks enable row level security;
 
+-- Explicit table privileges; row-level security still controls which rows are visible.
+grant select on public.workspaces to authenticated;
+grant select on public.workspace_members to authenticated;
+grant select, insert, update, delete on public.shared_tasks to authenticated;
+
 drop policy if exists "Members can view their workspaces" on public.workspaces;
 create policy "Members can view their workspaces"
 on public.workspaces for select to authenticated
@@ -138,10 +143,7 @@ drop policy if exists "Members can update shared tasks" on public.shared_tasks;
 create policy "Members can update shared tasks"
 on public.shared_tasks for update to authenticated
 using (public.is_workspace_member(workspace_id))
-with check (
-  public.is_workspace_member(workspace_id)
-  and created_by = (select auth.uid())
-);
+with check (public.is_workspace_member(workspace_id));
 
 drop policy if exists "Members can delete shared tasks" on public.shared_tasks;
 create policy "Members can delete shared tasks"
