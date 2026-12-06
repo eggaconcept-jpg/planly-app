@@ -41,6 +41,8 @@ class _PlannerHomePageState extends State<PlannerHomePage> {
   List<PlanlyTask> _tasks = [];
   bool _isLoading = true;
   int _selectedTab = 0;
+  DateTime _visibleMonth = DateUtils.dateOnly(DateTime.now());
+  DateTime _selectedDate = DateUtils.dateOnly(DateTime.now());
 
   @override
   void initState() {
@@ -87,17 +89,53 @@ class _PlannerHomePageState extends State<PlannerHomePage> {
           ),
           FilledButton(
             onPressed: () => Navigator.pop(context, controller.text.trim()),
-            child: const Text('Add task'),
+            child: const Text('Continue'),
           ),
         ],
       ),
     );
     controller.dispose();
 
-    if (title == null || title.isEmpty) return;
-    final task = await _database.addTask(title);
+    if (title == null || title.isEmpty || !mounted) return;
+
+    final addDueDate = await showDialog<bool>(
+      context: context,
+      builder: (context) => AlertDialog(
+        title: const Text('Add a due date?'),
+        content: const Text('Would you like to schedule this task in your calendar?'),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.pop(context, false),
+            child: const Text('Not now'),
+          ),
+          FilledButton(
+            onPressed: () => Navigator.pop(context, true),
+            child: const Text('Choose date'),
+          ),
+        ],
+      ),
+    );
+
+    DateTime? dueAt;
+    if (addDueDate == true && mounted) {
+      dueAt = await showDatePicker(
+        context: context,
+        initialDate: _selectedDate,
+        firstDate: DateTime(2020),
+        lastDate: DateTime(2100),
+      );
+    }
+
+    final task = await _database.addTask(title, dueAt: dueAt);
     if (!mounted) return;
-    setState(() => _tasks.insert(0, task));
+    setState(() {
+      _tasks.insert(0, task);
+      if (dueAt != null) {
+        _selectedDate = DateUtils.dateOnly(dueAt);
+        _visibleMonth = DateTime(dueAt.year, dueAt.month);
+        _selectedTab = 1;
+      }
+    });
   }
 
   Future<void> _toggleTask(PlanlyTask task, bool isDone) async {
@@ -122,235 +160,407 @@ class _PlannerHomePageState extends State<PlannerHomePage> {
     setState(() => _tasks.removeWhere((item) => item.id == task.id));
   }
 
+  String _dateLabel(DateTime date) {
+    const months = [
+      'Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun',
+      'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec',
+    ];
+    return '${months[date.month - 1]} ${date.day}';
+  }
+
+  String _monthLabel(DateTime date) {
+    const months = [
+      'January', 'February', 'March', 'April', 'May', 'June',
+      'July', 'August', 'September', 'October', 'November', 'December',
+    ];
+    return '${months[date.month - 1]} ${date.year}';
+  }
+
+  Widget _buildTaskCard(PlanlyTask task) {
+    return Card(
+      elevation: 0,
+      margin: const EdgeInsets.only(bottom: 10),
+      color: Colors.white,
+      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
+      child: CheckboxListTile(
+        value: task.isDone,
+        onChanged: (value) => _toggleTask(task, value ?? false),
+        controlAffinity: ListTileControlAffinity.leading,
+        title: Text(
+          task.title,
+          style: TextStyle(
+            fontWeight: FontWeight.w600,
+            decoration: task.isDone ? TextDecoration.lineThrough : null,
+            color: task.isDone ? Colors.grey : null,
+          ),
+        ),
+        subtitle: task.dueAt == null
+            ? null
+            : Text('Due ${_dateLabel(task.dueAt!)}'),
+        secondary: IconButton(
+          tooltip: 'Delete task',
+          icon: const Icon(Icons.delete_outline),
+          onPressed: () => _deleteTask(task),
+        ),
+      ),
+    );
+  }
+
+  Widget _buildTasksPage() {
+    final completed = _tasks.where((task) => task.isDone).length;
+    return ListView(
+      padding: const EdgeInsets.fromLTRB(20, 12, 20, 100),
+      children: [
+        Text(
+          'YOUR DAY, IN CONTROL',
+          style: Theme.of(context).textTheme.labelMedium?.copyWith(
+                letterSpacing: 1.4,
+                color: Theme.of(context).colorScheme.primary,
+                fontWeight: FontWeight.w700,
+              ),
+        ),
+        const SizedBox(height: 8),
+        Text(
+          'Make room for\nwhat matters.',
+          style: Theme.of(context).textTheme.headlineLarge?.copyWith(
+                fontWeight: FontWeight.w800,
+                height: 1.08,
+              ),
+        ),
+        const SizedBox(height: 22),
+        Container(
+          padding: const EdgeInsets.all(18),
+          decoration: BoxDecoration(
+            gradient: const LinearGradient(
+              colors: [Color(0xFF6750A4), Color(0xFF8975C5)],
+              begin: Alignment.topLeft,
+              end: Alignment.bottomRight,
+            ),
+            borderRadius: BorderRadius.circular(22),
+          ),
+          child: Row(
+            children: [
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    const Text(
+                      'YOUR PROGRESS',
+                      style: TextStyle(
+                        color: Colors.white70,
+                        fontSize: 11,
+                        letterSpacing: 1.1,
+                        fontWeight: FontWeight.w700,
+                      ),
+                    ),
+                    const SizedBox(height: 8),
+                    Text(
+                      '$completed of ${_tasks.length} tasks completed',
+                      style: const TextStyle(
+                        color: Colors.white,
+                        fontSize: 19,
+                        fontWeight: FontWeight.w700,
+                      ),
+                    ),
+                    const SizedBox(height: 12),
+                    ClipRRect(
+                      borderRadius: BorderRadius.circular(8),
+                      child: LinearProgressIndicator(
+                        value: _tasks.isEmpty ? 0 : completed / _tasks.length,
+                        minHeight: 7,
+                        backgroundColor: Colors.white30,
+                        valueColor: const AlwaysStoppedAnimation<Color>(Colors.white),
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+              const SizedBox(width: 12),
+              const Icon(Icons.auto_awesome_rounded, color: Colors.white, size: 38),
+            ],
+          ),
+        ),
+        const SizedBox(height: 28),
+        Row(
+          mainAxisAlignment: MainAxisAlignment.spaceBetween,
+          children: [
+            Text(
+              'My tasks',
+              style: Theme.of(context).textTheme.titleLarge?.copyWith(
+                    fontWeight: FontWeight.w800,
+                  ),
+            ),
+            TextButton.icon(
+              onPressed: _addTask,
+              icon: const Icon(Icons.add, size: 18),
+              label: const Text('Add new'),
+            ),
+          ],
+        ),
+        const SizedBox(height: 8),
+        if (_tasks.isEmpty)
+          const Padding(
+            padding: EdgeInsets.symmetric(vertical: 28),
+            child: Center(child: Text('No tasks yet. Add your first one!')),
+          )
+        else
+          ..._tasks.map(_buildTaskCard),
+        const SizedBox(height: 18),
+        Text(
+          'Plan together',
+          style: Theme.of(context).textTheme.titleLarge?.copyWith(
+                fontWeight: FontWeight.w800,
+              ),
+        ),
+        const SizedBox(height: 10),
+        Card(
+          elevation: 0,
+          color: const Color(0xFFEDE8F8),
+          child: ListTile(
+            leading: const CircleAvatar(
+              backgroundColor: Colors.white,
+              child: Icon(Icons.group_outlined),
+            ),
+            title: const Text('Shared lists', style: TextStyle(fontWeight: FontWeight.w700)),
+            subtitle: const Text('Plan with friends, family or your team'),
+            trailing: const Icon(Icons.chevron_right),
+            onTap: () => setState(() => _selectedTab = 2),
+          ),
+        ),
+      ],
+    );
+  }
+
+  Widget _buildCalendarPage() {
+    final firstDay = DateTime(_visibleMonth.year, _visibleMonth.month, 1);
+    final daysInMonth = DateUtils.getDaysInMonth(_visibleMonth.year, _visibleMonth.month);
+    final mondayOffset = firstDay.weekday - 1;
+    final cellCount = ((mondayOffset + daysInMonth + 6) ~/ 7) * 7;
+    final selectedTasks = _tasks.where((task) {
+      if (task.dueAt == null) return false;
+      return DateUtils.isSameDay(task.dueAt, _selectedDate);
+    }).toList();
+
+    return ListView(
+      padding: const EdgeInsets.fromLTRB(20, 16, 20, 100),
+      children: [
+        Text(
+          'YOUR SCHEDULE',
+          style: Theme.of(context).textTheme.labelMedium?.copyWith(
+                letterSpacing: 1.4,
+                color: Theme.of(context).colorScheme.primary,
+                fontWeight: FontWeight.w700,
+              ),
+        ),
+        const SizedBox(height: 8),
+        Text(
+          'Calendar',
+          style: Theme.of(context).textTheme.headlineLarge?.copyWith(
+                fontWeight: FontWeight.w800,
+              ),
+        ),
+        const SizedBox(height: 20),
+        Card(
+          elevation: 0,
+          color: Colors.white,
+          shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(22)),
+          child: Padding(
+            padding: const EdgeInsets.all(16),
+            child: Column(
+              children: [
+                Row(
+                  mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                  children: [
+                    IconButton(
+                      onPressed: () => setState(() {
+                        _visibleMonth = DateTime(_visibleMonth.year, _visibleMonth.month - 1);
+                      }),
+                      icon: const Icon(Icons.chevron_left),
+                    ),
+                    Text(
+                      _monthLabel(_visibleMonth),
+                      style: const TextStyle(fontSize: 17, fontWeight: FontWeight.w800),
+                    ),
+                    IconButton(
+                      onPressed: () => setState(() {
+                        _visibleMonth = DateTime(_visibleMonth.year, _visibleMonth.month + 1);
+                      }),
+                      icon: const Icon(Icons.chevron_right),
+                    ),
+                  ],
+                ),
+                const SizedBox(height: 8),
+                const Row(
+                  children: [
+                    'M', 'T', 'W', 'T', 'F', 'S', 'S'
+                  ].map((day) => Expanded(
+                    child: Center(
+                      child: Padding(
+                        padding: EdgeInsets.symmetric(vertical: 8),
+                        child: Text(day, style: TextStyle(color: Colors.grey, fontWeight: FontWeight.w700)),
+                      ),
+                    ),
+                  )).toList(),
+                ),
+                GridView.builder(
+                  shrinkWrap: true,
+                  physics: const NeverScrollableScrollPhysics(),
+                  itemCount: cellCount,
+                  gridDelegate: const SliverGridDelegateWithFixedCrossAxisCount(
+                    crossAxisCount: 7,
+                    mainAxisSpacing: 5,
+                    crossAxisSpacing: 5,
+                  ),
+                  itemBuilder: (context, index) {
+                    final dayNumber = index - mondayOffset + 1;
+                    if (dayNumber < 1 || dayNumber > daysInMonth) {
+                      return const SizedBox.shrink();
+                    }
+                    final date = DateTime(_visibleMonth.year, _visibleMonth.month, dayNumber);
+                    final isSelected = DateUtils.isSameDay(date, _selectedDate);
+                    final isToday = DateUtils.isSameDay(date, DateTime.now());
+                    final hasTasks = _tasks.any((task) =>
+                      task.dueAt != null && DateUtils.isSameDay(task.dueAt, date));
+                    return InkWell(
+                      borderRadius: BorderRadius.circular(12),
+                      onTap: () => setState(() => _selectedDate = date),
+                      child: Container(
+                        decoration: BoxDecoration(
+                          color: isSelected ? Theme.of(context).colorScheme.primary : null,
+                          borderRadius: BorderRadius.circular(12),
+                          border: isToday && !isSelected
+                              ? Border.all(color: Theme.of(context).colorScheme.primary)
+                              : null,
+                        ),
+                        child: Column(
+                          mainAxisAlignment: MainAxisAlignment.center,
+                          children: [
+                            Text(
+                              '$dayNumber',
+                              style: TextStyle(
+                                fontWeight: isSelected || isToday ? FontWeight.w800 : FontWeight.w500,
+                                color: isSelected ? Colors.white : null,
+                              ),
+                            ),
+                            const SizedBox(height: 3),
+                            Container(
+                              width: 5,
+                              height: 5,
+                              decoration: BoxDecoration(
+                                shape: BoxShape.circle,
+                                color: hasTasks
+                                    ? (isSelected ? Colors.white : Theme.of(context).colorScheme.primary)
+                                    : Colors.transparent,
+                              ),
+                            ),
+                          ],
+                        ),
+                      ),
+                    );
+                  },
+                ),
+              ],
+            ),
+          ),
+        ),
+        const SizedBox(height: 22),
+        Row(
+          mainAxisAlignment: MainAxisAlignment.spaceBetween,
+          children: [
+            Text(
+              _dateLabel(_selectedDate) + ' · ' + _monthLabel(_selectedDate),
+              style: Theme.of(context).textTheme.titleLarge?.copyWith(fontWeight: FontWeight.w800),
+            ),
+            TextButton.icon(
+              onPressed: _addTask,
+              icon: const Icon(Icons.add, size: 18),
+              label: const Text('Add task'),
+            ),
+          ],
+        ),
+        const SizedBox(height: 8),
+        if (selectedTasks.isEmpty)
+          const Card(
+            elevation: 0,
+            child: Padding(
+              padding: EdgeInsets.all(22),
+              child: Center(child: Text('No tasks scheduled for this day.')),
+            ),
+          )
+        else
+          ...selectedTasks.map(_buildTaskCard),
+      ],
+    );
+  }
+
+  Widget _buildSharedPage() {
+    return ListView(
+      padding: const EdgeInsets.fromLTRB(20, 20, 20, 100),
+      children: [
+        Text(
+          'TOGETHER IS BETTER',
+          style: Theme.of(context).textTheme.labelMedium?.copyWith(
+                letterSpacing: 1.4,
+                color: Theme.of(context).colorScheme.primary,
+                fontWeight: FontWeight.w700,
+              ),
+        ),
+        const SizedBox(height: 8),
+        Text(
+          'Shared lists',
+          style: Theme.of(context).textTheme.headlineLarge?.copyWith(fontWeight: FontWeight.w800),
+        ),
+        const SizedBox(height: 16),
+        const Card(
+          elevation: 0,
+          child: Padding(
+            padding: EdgeInsets.all(20),
+            child: Column(
+              children: [
+                Icon(Icons.groups_outlined, size: 48),
+                SizedBox(height: 12),
+                Text('Make plans together', style: TextStyle(fontSize: 18, fontWeight: FontWeight.w800)),
+                SizedBox(height: 8),
+                Text(
+                  'Shared lists and live collaboration are coming next. Your personal tasks already work offline on this device.',
+                  textAlign: TextAlign.center,
+                ),
+              ],
+            ),
+          ),
+        ),
+      ],
+    );
+  }
+
   @override
   Widget build(BuildContext context) {
-    final completed = _tasks.where((task) => task.isDone).length;
-
+    final pages = [_buildTasksPage(), _buildCalendarPage(), _buildSharedPage()];
     return Scaffold(
       appBar: AppBar(
-        title: const Text(
-          'Planly',
-          style: TextStyle(fontWeight: FontWeight.w800, letterSpacing: -0.5),
-        ),
+        title: const Text('Planly', style: TextStyle(fontWeight: FontWeight.w800, letterSpacing: -0.5)),
         actions: [
           IconButton(
             tooltip: 'Profile',
             onPressed: () {},
-            icon: const CircleAvatar(
-              radius: 16,
-              child: Icon(Icons.person_outline, size: 19),
-            ),
+            icon: const CircleAvatar(radius: 16, child: Icon(Icons.person_outline, size: 19)),
           ),
           const SizedBox(width: 8),
         ],
       ),
       body: SafeArea(
-        child: _isLoading
-            ? const Center(child: CircularProgressIndicator())
-            : ListView(
-                padding: const EdgeInsets.fromLTRB(20, 12, 20, 100),
-                children: [
-                  Text(
-                    'YOUR DAY, IN CONTROL',
-                    style: Theme.of(context).textTheme.labelMedium?.copyWith(
-                          letterSpacing: 1.4,
-                          color: Theme.of(context).colorScheme.primary,
-                          fontWeight: FontWeight.w700,
-                        ),
-                  ),
-                  const SizedBox(height: 8),
-                  Text(
-                    'Make room for\nwhat matters.',
-                    style:
-                        Theme.of(context).textTheme.headlineLarge?.copyWith(
-                              fontWeight: FontWeight.w800,
-                              height: 1.08,
-                            ),
-                  ),
-                  const SizedBox(height: 22),
-                  Container(
-                    padding: const EdgeInsets.all(18),
-                    decoration: BoxDecoration(
-                      gradient: const LinearGradient(
-                        colors: [Color(0xFF6750A4), Color(0xFF8975C5)],
-                        begin: Alignment.topLeft,
-                        end: Alignment.bottomRight,
-                      ),
-                      borderRadius: BorderRadius.circular(22),
-                    ),
-                    child: Row(
-                      children: [
-                        Expanded(
-                          child: Column(
-                            crossAxisAlignment: CrossAxisAlignment.start,
-                            children: [
-                              const Text(
-                                'TODAY’S PROGRESS',
-                                style: TextStyle(
-                                  color: Colors.white70,
-                                  fontSize: 11,
-                                  letterSpacing: 1.1,
-                                  fontWeight: FontWeight.w700,
-                                ),
-                              ),
-                              const SizedBox(height: 8),
-                              Text(
-                                '$completed of ${_tasks.length} tasks completed',
-                                style: const TextStyle(
-                                  color: Colors.white,
-                                  fontSize: 19,
-                                  fontWeight: FontWeight.w700,
-                                ),
-                              ),
-                              const SizedBox(height: 12),
-                              ClipRRect(
-                                borderRadius: BorderRadius.circular(8),
-                                child: LinearProgressIndicator(
-                                  value: _tasks.isEmpty
-                                      ? 0
-                                      : completed / _tasks.length,
-                                  minHeight: 7,
-                                  backgroundColor: Colors.white30,
-                                  valueColor:
-                                      const AlwaysStoppedAnimation<Color>(
-                                    Colors.white,
-                                  ),
-                                ),
-                              ),
-                            ],
-                          ),
-                        ),
-                        const SizedBox(width: 12),
-                        const Icon(
-                          Icons.auto_awesome_rounded,
-                          color: Colors.white,
-                          size: 38,
-                        ),
-                      ],
-                    ),
-                  ),
-                  const SizedBox(height: 28),
-                  Row(
-                    mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                    children: [
-                      Text(
-                        'My tasks',
-                        style: Theme.of(context).textTheme.titleLarge?.copyWith(
-                              fontWeight: FontWeight.w800,
-                            ),
-                      ),
-                      TextButton.icon(
-                        onPressed: _addTask,
-                        icon: const Icon(Icons.add, size: 18),
-                        label: const Text('Add new'),
-                      ),
-                    ],
-                  ),
-                  const SizedBox(height: 8),
-                  if (_tasks.isEmpty)
-                    const Padding(
-                      padding: EdgeInsets.symmetric(vertical: 28),
-                      child: Center(
-                        child: Text('No tasks yet. Add your first one!'),
-                      ),
-                    )
-                  else
-                    ..._tasks.map(
-                      (task) => Card(
-                        elevation: 0,
-                        margin: const EdgeInsets.only(bottom: 10),
-                        color: Colors.white,
-                        shape: RoundedRectangleBorder(
-                          borderRadius: BorderRadius.circular(16),
-                        ),
-                        child: CheckboxListTile(
-                          value: task.isDone,
-                          onChanged: (value) =>
-                              _toggleTask(task, value ?? false),
-                          controlAffinity: ListTileControlAffinity.leading,
-                          title: Text(
-                            task.title,
-                            style: TextStyle(
-                              fontWeight: FontWeight.w600,
-                              decoration: task.isDone
-                                  ? TextDecoration.lineThrough
-                                  : null,
-                              color: task.isDone ? Colors.grey : null,
-                            ),
-                          ),
-                          secondary: IconButton(
-                            tooltip: 'Delete task',
-                            icon: const Icon(Icons.delete_outline),
-                            onPressed: () => _deleteTask(task),
-                          ),
-                        ),
-                      ),
-                    ),
-                  const SizedBox(height: 18),
-                  Text(
-                    'Plan together',
-                    style: Theme.of(context).textTheme.titleLarge?.copyWith(
-                          fontWeight: FontWeight.w800,
-                        ),
-                  ),
-                  const SizedBox(height: 10),
-                  Card(
-                    elevation: 0,
-                    color: const Color(0xFFEDE8F8),
-                    child: ListTile(
-                      leading: const CircleAvatar(
-                        backgroundColor: Colors.white,
-                        child: Icon(Icons.group_outlined),
-                      ),
-                      title: const Text(
-                        'Shared lists',
-                        style: TextStyle(fontWeight: FontWeight.w700),
-                      ),
-                      subtitle: const Text(
-                        'Plan with friends, family or your team',
-                      ),
-                      trailing: const Icon(Icons.chevron_right),
-                      onTap: () {
-                        ScaffoldMessenger.of(context).showSnackBar(
-                          const SnackBar(
-                            content: Text(
-                              'Shared lists are coming in a later step.',
-                            ),
-                          ),
-                        );
-                      },
-                    ),
-                  ),
-                ],
-              ),
+        child: _isLoading ? const Center(child: CircularProgressIndicator()) : pages[_selectedTab],
       ),
-      floatingActionButton: FloatingActionButton(
-        onPressed: _addTask,
-        child: const Icon(Icons.add),
-      ),
+      floatingActionButton: _selectedTab == 2
+          ? null
+          : FloatingActionButton(onPressed: _addTask, child: const Icon(Icons.add)),
       bottomNavigationBar: NavigationBar(
         selectedIndex: _selectedTab,
-        onDestinationSelected: (index) {
-          setState(() => _selectedTab = index);
-          if (index != 0) {
-            ScaffoldMessenger.of(context).showSnackBar(
-              const SnackBar(content: Text('This section is coming soon.')),
-            );
-          }
-        },
+        onDestinationSelected: (index) => setState(() => _selectedTab = index),
         destinations: const [
-          NavigationDestination(
-            icon: Icon(Icons.check_circle_outline),
-            label: 'Tasks',
-          ),
-          NavigationDestination(
-            icon: Icon(Icons.calendar_month_outlined),
-            label: 'Calendar',
-          ),
-          NavigationDestination(
-            icon: Icon(Icons.people_outline),
-            label: 'Shared',
-          ),
+          NavigationDestination(icon: Icon(Icons.check_circle_outline), label: 'Tasks'),
+          NavigationDestination(icon: Icon(Icons.calendar_month_outlined), label: 'Calendar'),
+          NavigationDestination(icon: Icon(Icons.people_outline), label: 'Shared'),
         ],
       ),
     );
