@@ -36,8 +36,14 @@ For iOS builds and App Store distribution, a Mac with Xcode is required. Android
 
 1. Generate and verify native Android and iOS projects.
 2. Add recurring tasks and improve reminder management.
-3. User accounts and shared lists.
-4. Supabase Realtime synchronization with row-level security.
+3. Add Supabase authentication and shared workspaces.
+4. Add Supabase Realtime synchronization with row-level security.
+
+## Shared collaboration backend
+
+The initial Supabase database schema is in `supabase/schema.sql`. It creates shared workspaces, workspace membership, shared tasks, row-level security policies, and a database function for creating a workspace. Apply this SQL in the Supabase SQL Editor after creating a Supabase project. The Flutter dependency is included, but the app is not connected until the project URL and publishable key are configured and the authentication and realtime screens are implemented.
+
+Use only the Supabase project URL and publishable key in the mobile app. Never put a Supabase secret/service-role key in the app or commit it to GitHub.
 
 ## Cost approach
 
