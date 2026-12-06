@@ -873,7 +873,7 @@ class _SharedProjectPageState extends State<SharedProjectPage> {
     });
     _peerEventSubscription = service.peerEvents.listen((event) {
       if (event.startsWith('data-open:')) {
-        _broadcastSnapshot();
+        unawaited(_broadcastSnapshot());
       } else if (mounted) {
         setState(() => _connectionStatus = event);
       }
