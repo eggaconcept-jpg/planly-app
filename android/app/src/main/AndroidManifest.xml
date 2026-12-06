@@ -5,6 +5,9 @@
         android:label="Planly"
         android:name="${applicationName}"
         android:icon="@mipmap/ic_launcher">
+        <meta-data
+            android:name="com.google.android.gms.ads.APPLICATION_ID"
+            android:value="ca-app-pub-3370953741753340~1500762735" />
         <activity
             android:name=".MainActivity"
             android:exported="true"
