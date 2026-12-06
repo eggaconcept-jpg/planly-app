@@ -198,11 +198,21 @@ class _PlannerHomePageState extends State<PlannerHomePage> {
       reminderAt: reminderAt,
     );
     if (task.id != null && task.reminderAt != null) {
-      await NotificationService.instance.scheduleReminder(
-        id: task.id!,
-        taskTitle: task.title,
-        reminderAt: task.reminderAt!,
-      );
+      final permissionGranted =
+          await NotificationService.instance.requestPermission();
+      if (permissionGranted) {
+        await NotificationService.instance.scheduleReminder(
+          id: task.id!,
+          taskTitle: task.title,
+          reminderAt: task.reminderAt!,
+        );
+      } else if (mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          const SnackBar(
+            content: Text('Enable notifications in your device settings to receive reminders.'),
+          ),
+        );
+      }
     }
     if (!mounted) return;
     setState(() {
