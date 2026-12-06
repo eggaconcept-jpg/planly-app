@@ -178,7 +178,11 @@ class PlanlyPeerService {
   void _registerDataChannel(String remotePeerId, RTCDataChannel channel) {
     _channels[remotePeerId] = channel;
     channel.onDataChannelState = (state) {
-      _peerEvents.add('$remotePeerId data channel: ${state.name}');
+      if (state == RTCDataChannelState.RTCDataChannelOpen) {
+        _peerEvents.add('data-open:$remotePeerId');
+      } else {
+        _peerEvents.add('$remotePeerId data channel: ${state.name}');
+      }
     };
     channel.onMessage = (message) {
       if (message.isBinary) return;
