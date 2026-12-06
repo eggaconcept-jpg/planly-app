@@ -8,7 +8,7 @@ class TaskDatabase {
 
   static final TaskDatabase instance = TaskDatabase._();
   static const _databaseName = 'planly.db';
-  static const _databaseVersion = 3;
+  static const _databaseVersion = 4;
   Database? _database;
 
   Future<Database> get database async {
@@ -32,6 +32,7 @@ class TaskDatabase {
           )
         ''');
         await _createProjectTables(db);
+        await _createSettingsTable(db);
       },
       onUpgrade: (db, oldVersion, newVersion) async {
         if (oldVersion < 2) {
@@ -39,6 +40,12 @@ class TaskDatabase {
         }
         if (oldVersion < 3) {
           await _createProjectTables(db);
+        }
+        if (oldVersion < 4) {
+          await db.execute('ALTER TABLE shared_project_tasks ADD COLUMN created_by TEXT');
+          await db.execute('ALTER TABLE shared_project_tasks ADD COLUMN completed_by TEXT');
+          await db.execute('ALTER TABLE shared_project_tasks ADD COLUMN completed_at TEXT');
+          await _createSettingsTable(db);
         }
       },
     );
@@ -63,6 +70,32 @@ class TaskDatabase {
         FOREIGN KEY(project_id) REFERENCES shared_projects(id) ON DELETE CASCADE
       )
     ''');
+  }
+
+  Future<void> _createSettingsTable(DatabaseExecutor db) async {
+    await db.execute('''
+      CREATE TABLE app_settings (
+        setting_key TEXT PRIMARY KEY,
+        setting_value TEXT NOT NULL
+      )
+    ''');
+  }
+
+  Future<String?> getParticipantName() async {
+    final db = await database;
+    final rows = await db.query('app_settings',
+        columns: ['setting_value'],
+        where: 'setting_key = ?', whereArgs: ['participant_name'], limit: 1);
+    if (rows.isEmpty) return null;
+    return rows.first['setting_value'] as String?;
+  }
+
+  Future<void> saveParticipantName(String name) async {
+    final db = await database;
+    await db.insert('app_settings', {
+      'setting_key': 'participant_name',
+      'setting_value': name,
+    }, conflictAlgorithm: ConflictAlgorithm.replace);
   }
 
   Future<List<PlanlyTask>> getTasks() async {
@@ -127,20 +160,24 @@ class TaskDatabase {
         where: 'project_id = ?', whereArgs: [projectId], orderBy: 'created_at DESC');
   }
 
-  Future<int> addProjectTask(int projectId, String title) async {
+  Future<int> addProjectTask(int projectId, String title, String createdBy) async {
     final db = await database;
     return db.insert('shared_project_tasks', {
       'project_id': projectId,
       'title': title,
       'is_done': 0,
       'created_at': DateTime.now().toIso8601String(),
+      'created_by': createdBy,
     });
   }
 
-  Future<void> setProjectTaskDone(int taskId, bool isDone) async {
+  Future<void> setProjectTaskDone(int taskId, bool isDone, String participantName) async {
     final db = await database;
-    await db.update('shared_project_tasks', {'is_done': isDone ? 1 : 0},
-        where: 'id = ?', whereArgs: [taskId]);
+    await db.update('shared_project_tasks', {
+      'is_done': isDone ? 1 : 0,
+      'completed_by': isDone ? participantName : null,
+      'completed_at': isDone ? DateTime.now().toIso8601String() : null,
+    }, where: 'id = ?', whereArgs: [taskId]);
   }
 
   Future<void> deleteProjectTask(int taskId) async {
