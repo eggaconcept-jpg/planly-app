@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:flutter/cupertino.dart';
 import 'package:flutter_localizations/flutter_localizations.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 
@@ -18,7 +19,7 @@ Future<void> main() async {
     try {
       await Supabase.initialize(
         url: SupabaseConfig.projectUrl,
-        anonKey: SupabaseConfig.publishableKey,
+        publishableKey: SupabaseConfig.publishableKey,
       );
     } catch (error, stackTrace) {
       debugPrint('Planly: Supabase initialization failed: $error');
