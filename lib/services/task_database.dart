@@ -8,7 +8,7 @@ class TaskDatabase {
 
   static final TaskDatabase instance = TaskDatabase._();
   static const _databaseName = 'planly.db';
-  static const _databaseVersion = 2;
+  static const _databaseVersion = 3;
   Database? _database;
 
   Future<Database> get database async {
@@ -31,31 +31,47 @@ class TaskDatabase {
             reminder_at TEXT
           )
         ''');
+        await _createProjectTables(db);
       },
       onUpgrade: (db, oldVersion, newVersion) async {
         if (oldVersion < 2) {
           await db.execute('ALTER TABLE tasks ADD COLUMN reminder_at TEXT');
         }
+        if (oldVersion < 3) {
+          await _createProjectTables(db);
+        }
       },
     );
-
     return _database!;
+  }
+
+  Future<void> _createProjectTables(DatabaseExecutor db) async {
+    await db.execute('''
+      CREATE TABLE shared_projects (
+        id INTEGER PRIMARY KEY AUTOINCREMENT,
+        name TEXT NOT NULL,
+        created_at TEXT NOT NULL
+      )
+    ''');
+    await db.execute('''
+      CREATE TABLE shared_project_tasks (
+        id INTEGER PRIMARY KEY AUTOINCREMENT,
+        project_id INTEGER NOT NULL,
+        title TEXT NOT NULL,
+        is_done INTEGER NOT NULL DEFAULT 0,
+        created_at TEXT NOT NULL,
+        FOREIGN KEY(project_id) REFERENCES shared_projects(id) ON DELETE CASCADE
+      )
+    ''');
   }
 
   Future<List<PlanlyTask>> getTasks() async {
     final db = await database;
-    final rows = await db.query(
-      'tasks',
-      orderBy: 'is_done ASC, created_at DESC',
-    );
+    final rows = await db.query('tasks', orderBy: 'is_done ASC, created_at DESC');
     return rows.map(PlanlyTask.fromMap).toList();
   }
 
-  Future<PlanlyTask> addTask(
-    String title, {
-    DateTime? dueAt,
-    DateTime? reminderAt,
-  }) async {
+  Future<PlanlyTask> addTask(String title, {DateTime? dueAt, DateTime? reminderAt}) async {
     final db = await database;
     final task = PlanlyTask(
       title: title,
@@ -70,12 +86,8 @@ class TaskDatabase {
   Future<void> updateTask(PlanlyTask task) async {
     if (task.id == null) return;
     final db = await database;
-    await db.update(
-      'tasks',
-      task.toMap()..remove('id'),
-      where: 'id = ?',
-      whereArgs: [task.id],
-    );
+    await db.update('tasks', task.toMap()..remove('id'),
+        where: 'id = ?', whereArgs: [task.id]);
   }
 
   Future<void> clearAllTasks() async {
@@ -86,5 +98,53 @@ class TaskDatabase {
   Future<void> deleteTask(int id) async {
     final db = await database;
     await db.delete('tasks', where: 'id = ?', whereArgs: [id]);
+  }
+
+  Future<List<Map<String, Object?>>> getSharedProjects() async {
+    final db = await database;
+    return db.query('shared_projects', orderBy: 'created_at DESC');
+  }
+
+  Future<int> addSharedProject(String name) async {
+    final db = await database;
+    return db.insert('shared_projects', {
+      'name': name,
+      'created_at': DateTime.now().toIso8601String(),
+    });
+  }
+
+  Future<void> deleteSharedProject(int id) async {
+    final db = await database;
+    await db.transaction((txn) async {
+      await txn.delete('shared_project_tasks', where: 'project_id = ?', whereArgs: [id]);
+      await txn.delete('shared_projects', where: 'id = ?', whereArgs: [id]);
+    });
+  }
+
+  Future<List<Map<String, Object?>>> getProjectTasks(int projectId) async {
+    final db = await database;
+    return db.query('shared_project_tasks',
+        where: 'project_id = ?', whereArgs: [projectId], orderBy: 'created_at DESC');
+  }
+
+  Future<int> addProjectTask(int projectId, String title) async {
+    final db = await database;
+    return db.insert('shared_project_tasks', {
+      'project_id': projectId,
+      'title': title,
+      'is_done': 0,
+      'created_at': DateTime.now().toIso8601String(),
+    });
+  }
+
+  Future<void> setProjectTaskDone(int taskId, bool isDone) async {
+    final db = await database;
+    await db.update('shared_project_tasks', {'is_done': isDone ? 1 : 0},
+        where: 'id = ?', whereArgs: [taskId]);
+  }
+
+  Future<void> deleteProjectTask(int taskId) async {
+    final db = await database;
+    await db.delete('shared_project_tasks', where: 'id = ?', whereArgs: [taskId]);
   }
 }
