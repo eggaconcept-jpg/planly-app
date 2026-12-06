@@ -390,7 +390,7 @@ class _PlannerHomePageState extends State<PlannerHomePage> {
                   ],
                 ),
                 const SizedBox(height: 8),
-                const Row(
+                Row(
                   children: [
                     'M', 'T', 'W', 'T', 'F', 'S', 'S'
                   ].map((day) => Expanded(
