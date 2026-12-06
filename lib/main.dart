@@ -897,12 +897,21 @@ class _SharedProjectPageState extends State<SharedProjectPage> {
 
   Future<void> _shareProject() async {
     final shareId = await widget.database.getProjectShareId(widget.projectId);
+    final relay = await widget.database.getSetting('signaling_url');
     if (shareId == null) return;
+    if (relay == null || relay.isEmpty) {
+      if (mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          const SnackBar(content: Text('Set up the connection service before inviting participants.')),
+        );
+      }
+      return;
+    }
     final link = Uri(
       scheme: 'planly',
       host: 'join',
       pathSegments: [shareId],
-      queryParameters: {'name': widget.projectName},
+      queryParameters: {'name': widget.projectName, 'relay': relay},
     );
     await SharePlus.instance.share(
       ShareParams(text: 'Join my Planly project: $link'),
@@ -1119,6 +1128,13 @@ class _SharedProjectPageState extends State<SharedProjectPage> {
 ).hasMatch(shareId)) return;
     final projectName = uri.queryParameters['name'] ?? 'Shared project';
     final database = TaskDatabase.instance;
+    final relay = uri.queryParameters['relay'];
+    if (relay != null) {
+      final relayUri = Uri.tryParse(relay);
+      if (relayUri != null && relayUri.scheme == 'https' && relayUri.host.isNotEmpty) {
+        await database.saveSetting('signaling_url', '${relayUri.scheme}://${relayUri.authority}');
+      }
+    }
     final projectId = await database.getOrCreateSharedProject(shareId, name: projectName);
     final projects = await database.getSharedProjects();
     final project = projects.firstWhere((item) => item['id'] == projectId);
