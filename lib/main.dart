@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 
 import 'config/supabase_config.dart';
+import 'auth/auth_gate.dart';
 import 'models/planly_task.dart';
 import 'services/task_database.dart';
 import 'services/notification_service.dart';
@@ -41,7 +42,9 @@ class PlanlyApp extends StatelessWidget {
         ),
         scaffoldBackgroundColor: const Color(0xFFF8F7FC),
       ),
-      home: const PlannerHomePage(),
+      home: SupabaseConfig.isConfigured
+          ? const AuthGate()
+          : const PlannerHomePage(),
     );
   }
 }
@@ -657,7 +660,9 @@ class _PlannerHomePageState extends State<PlannerHomePage> {
         actions: [
           IconButton(
             tooltip: 'Profile',
-            onPressed: () {},
+            onPressed: SupabaseConfig.isConfigured
+                ? () => Supabase.instance.client.auth.signOut()
+                : null,
             icon: const CircleAvatar(radius: 16, child: Icon(Icons.person_outline, size: 19)),
           ),
           const SizedBox(width: 8),
