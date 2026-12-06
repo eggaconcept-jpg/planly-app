@@ -12,7 +12,7 @@ export default {
       return new Response("Planly signaling endpoint. WebSocket upgrade required.", { status: 426 });
     }
 
-    const room = url.pathname.replace(/^\\/+|\\/+$/g, "");
+    const room = url.pathname.split("/").filter(Boolean).join("");
     if (!/^[A-Za-z0-9_-]{20,80}$/.test(room)) {
       return new Response("Invalid room code.", { status: 400 });
     }
