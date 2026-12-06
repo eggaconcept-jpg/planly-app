@@ -1331,24 +1331,3 @@ class _SharedProjectPageState extends State<SharedProjectPage> {
     );
   }
 }
-).hasMatch(shareId)) return;
-    final projectName = uri.queryParameters['name'] ?? 'Shared project';
-    final database = TaskDatabase.instance;
-    final relay = uri.queryParameters['relay'];
-    if (relay != null) {
-      final relayUri = Uri.tryParse(relay);
-      if (relayUri != null && relayUri.scheme == 'https' && relayUri.host.isNotEmpty) {
-        await database.saveSetting('signaling_url', '${relayUri.scheme}://${relayUri.authority}');
-      }
-    }
-    final projectId = await database.getOrCreateSharedProject(shareId, name: projectName);
-    final projects = await database.getSharedProjects();
-    final project = projects.firstWhere((item) => item['id'] == projectId);
-    planlyNavigatorKey.currentState?.push(MaterialPageRoute(
-      builder: (_) => SharedProjectPage(
-        database: database,
-        projectId: projectId,
-        projectName: project['name'] as String,
-      ),
-    ));
-  }
