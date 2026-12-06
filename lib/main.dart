@@ -10,6 +10,7 @@ import 'models/planly_task.dart';
 import 'services/task_database.dart';
 import 'services/notification_service.dart';
 import 'services/peer_service.dart';
+import 'legal/legal_document_page.dart';
 
 Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
@@ -40,6 +41,122 @@ class _PlanlyAppState extends State<PlanlyApp> {
     if (uri.scheme != 'planly' || uri.host != 'join' || uri.pathSegments.isEmpty) return;
     final shareId = uri.pathSegments.first;
     if (!RegExp(r'^[A-Za-z0-9_-]{20,80}
+
+class ConsentGate extends StatefulWidget {
+  const ConsentGate({super.key});
+
+  @override
+  State<ConsentGate> createState() => _ConsentGateState();
+}
+
+class _ConsentGateState extends State<ConsentGate> {
+  bool _loading = true;
+  bool _accepted = false;
+  bool _checked = false;
+
+  @override
+  void initState() {
+    super.initState();
+    _loadAcceptance();
+  }
+
+  Future<void> _loadAcceptance() async {
+    final accepted = await TaskDatabase.instance.getSetting('legal_acceptance_v2');
+    if (!mounted) return;
+    setState(() {
+      _accepted = accepted != null && accepted.isNotEmpty;
+      _loading = false;
+    });
+  }
+
+  Future<void> _accept() async {
+    if (!_checked) return;
+    await TaskDatabase.instance.saveSetting(
+      'legal_acceptance_v2',
+      DateTime.now().toUtc().toIso8601String(),
+    );
+    if (mounted) setState(() => _accepted = true);
+  }
+
+  void _openLegal(bool privacy) {
+    Navigator.of(context).push(MaterialPageRoute(
+      builder: (_) => LegalDocumentPage(privacy: privacy),
+    ));
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    if (_loading) return const Scaffold(body: Center(child: CircularProgressIndicator()));
+    if (_accepted) return const PlannerHomePage();
+    final ro = Localizations.localeOf(context).languageCode == 'ro';
+    return Scaffold(
+      body: SafeArea(
+        child: Center(
+          child: ConstrainedBox(
+            constraints: const BoxConstraints(maxWidth: 520),
+            child: ListView(
+              padding: const EdgeInsets.all(24),
+              shrinkWrap: true,
+              children: [
+                const SizedBox(height: 32),
+                const Icon(Icons.event_note_rounded, size: 64),
+                const SizedBox(height: 20),
+                Text(
+                  'Planly',
+                  textAlign: TextAlign.center,
+                  style: Theme.of(context).textTheme.headlineLarge?.copyWith(fontWeight: FontWeight.w800),
+                ),
+                const SizedBox(height: 12),
+                Text(
+                  ro
+                      ? 'Organizează-ți sarcinile și colaborează prin link. Proiectele sunt păstrate local pe dispozitive.'
+                      : 'Organize your tasks and collaborate by link. Projects are stored locally on devices.',
+                  textAlign: TextAlign.center,
+                ),
+                const SizedBox(height: 28),
+                OutlinedButton.icon(
+                  onPressed: () => _openLegal(false),
+                  icon: const Icon(Icons.description_outlined),
+                  label: Text(ro ? 'Termeni și condiții' : 'Terms and conditions'),
+                ),
+                OutlinedButton.icon(
+                  onPressed: () => _openLegal(true),
+                  icon: const Icon(Icons.privacy_tip_outlined),
+                  label: Text(ro ? 'Politica de confidențialitate' : 'Privacy policy'),
+                ),
+                const SizedBox(height: 16),
+                CheckboxListTile(
+                  value: _checked,
+                  onChanged: (value) => setState(() => _checked = value ?? false),
+                  controlAffinity: ListTileControlAffinity.leading,
+                  contentPadding: EdgeInsets.zero,
+                  title: Text(
+                    ro
+                        ? 'Am citit și accept Termenii și condițiile și confirm că am citit Politica de confidențialitate.'
+                        : 'I have read and accept the Terms and Conditions and confirm that I have read the Privacy Policy.',
+                  ),
+                ),
+                const SizedBox(height: 12),
+                FilledButton(
+                  onPressed: _checked ? _accept : null,
+                  child: Text(ro ? 'Continuă' : 'Continue'),
+                ),
+                const SizedBox(height: 20),
+                Text(
+                  ro
+                      ? 'Nu este necesar un cont. Numele de participant este păstrat pe dispozitiv.'
+                      : 'No account is required. Your participant name is stored on your device.',
+                  textAlign: TextAlign.center,
+                  style: Theme.of(context).textTheme.bodySmall,
+                ),
+              ],
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+}
 
 class PlannerHomePage extends StatefulWidget {
   const PlannerHomePage({super.key});
@@ -1177,7 +1294,7 @@ class _SharedProjectPageState extends State<SharedProjectPage> {
           ),
           scaffoldBackgroundColor: const Color(0xFFF8F7FC),
         ),
-        home: const PlannerHomePage(),
+        home: const ConsentGate(),
       ),
     );
   }
