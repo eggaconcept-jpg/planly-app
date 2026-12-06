@@ -692,8 +692,15 @@ class _PlannerHomePageState extends State<PlannerHomePage> {
                 leading: const CircleAvatar(child: Icon(Icons.folder_outlined)),
                 title: Text(project['name'] as String,
                     style: const TextStyle(fontWeight: FontWeight.w700)),
-                subtitle: const Text('Saved on this device · Sharing not connected yet'),
-                trailing: IconButton(
+                subtitle: const Text('Open project · Local storage'),
+                onTap: () => Navigator.of(context).push(MaterialPageRoute(
+                builder: (_) => SharedProjectPage(
+                  database: _database,
+                  projectId: id,
+                  projectName: project['name'] as String,
+                ),
+              )),
+              trailing: IconButton(
                   tooltip: 'Delete project',
                   icon: const Icon(Icons.delete_outline),
                   onPressed: () async {
@@ -734,6 +741,234 @@ class _PlannerHomePageState extends State<PlannerHomePage> {
           NavigationDestination(icon: Icon(Icons.people_outline), label: 'Shared'),
         ],
       ),
+    );
+  }
+}
+
+
+class SharedProjectPage extends StatefulWidget {
+  const SharedProjectPage({
+    super.key,
+    required this.database,
+    required this.projectId,
+    required this.projectName,
+  });
+
+  final TaskDatabase database;
+  final int projectId;
+  final String projectName;
+
+  @override
+  State<SharedProjectPage> createState() => _SharedProjectPageState();
+}
+
+class _SharedProjectPageState extends State<SharedProjectPage> {
+  List<Map<String, Object?>> _tasks = [];
+  String? _participantName;
+  bool _loading = true;
+
+  @override
+  void initState() {
+    super.initState();
+    _initialize();
+  }
+
+  Future<void> _initialize() async {
+    var name = await widget.database.getParticipantName();
+    if (name == null || name.trim().isEmpty) {
+      name = await _askForName();
+      if (name == null || name.trim().isEmpty) {
+        if (mounted) setState(() => _loading = false);
+        return;
+      }
+      await widget.database.saveParticipantName(name.trim());
+    }
+    await _loadTasks();
+    if (!mounted) return;
+    setState(() {
+      _participantName = name!.trim();
+      _loading = false;
+    });
+  }
+
+  Future<String?> _askForName() async {
+    final controller = TextEditingController();
+    final result = await showDialog<String>(
+      context: context,
+      barrierDismissible: false,
+      builder: (context) => AlertDialog(
+        title: const Text('Your name'),
+        content: TextField(
+          controller: controller,
+          autofocus: true,
+          textCapitalization: TextCapitalization.words,
+          decoration: const InputDecoration(hintText: 'How should others see you?'),
+          onSubmitted: (value) => Navigator.pop(context, value.trim()),
+        ),
+        actions: [
+          FilledButton(
+            onPressed: () => Navigator.pop(context, controller.text.trim()),
+            child: const Text('Continue'),
+          ),
+        ],
+      ),
+    );
+    controller.dispose();
+    return result;
+  }
+
+  Future<void> _loadTasks() async {
+    final tasks = await widget.database.getProjectTasks(widget.projectId);
+    if (!mounted) return;
+    setState(() => _tasks = tasks);
+  }
+
+  Future<void> _addTask() async {
+    final name = _participantName;
+    if (name == null) return;
+    final controller = TextEditingController();
+    final title = await showDialog<String>(
+      context: context,
+      builder: (context) => AlertDialog(
+        title: const Text('Add project task'),
+        content: TextField(
+          controller: controller,
+          autofocus: true,
+          textCapitalization: TextCapitalization.sentences,
+          decoration: const InputDecoration(hintText: 'Task description'),
+          onSubmitted: (value) => Navigator.pop(context, value.trim()),
+        ),
+        actions: [
+          TextButton(onPressed: () => Navigator.pop(context), child: const Text('Cancel')),
+          FilledButton(
+            onPressed: () => Navigator.pop(context, controller.text.trim()),
+            child: const Text('Add task'),
+          ),
+        ],
+      ),
+    );
+    controller.dispose();
+    if (title == null || title.isEmpty) return;
+    await widget.database.addProjectTask(widget.projectId, title, name);
+    await _loadTasks();
+  }
+
+  Future<void> _toggleTask(Map<String, Object?> task, bool done) async {
+    final name = _participantName;
+    if (name == null) return;
+    await widget.database.setProjectTaskDone(task['id'] as int, done, name);
+    await _loadTasks();
+  }
+
+  Future<void> _changeName() async {
+    final controller = TextEditingController(text: _participantName ?? '');
+    final name = await showDialog<String>(
+      context: context,
+      builder: (context) => AlertDialog(
+        title: const Text('Change your display name'),
+        content: TextField(controller: controller, autofocus: true),
+        actions: [
+          TextButton(onPressed: () => Navigator.pop(context), child: const Text('Cancel')),
+          FilledButton(
+            onPressed: () => Navigator.pop(context, controller.text.trim()),
+            child: const Text('Save'),
+          ),
+        ],
+      ),
+    );
+    controller.dispose();
+    if (name == null || name.isEmpty) return;
+    await widget.database.saveParticipantName(name);
+    if (!mounted) return;
+    setState(() => _participantName = name);
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return Scaffold(
+      appBar: AppBar(
+        title: Text(widget.projectName),
+        actions: [
+          IconButton(
+            tooltip: 'Change display name',
+            onPressed: _changeName,
+            icon: const Icon(Icons.person_outline),
+          ),
+        ],
+      ),
+      floatingActionButton: FloatingActionButton(
+        onPressed: _participantName == null ? null : _addTask,
+        child: const Icon(Icons.add),
+      ),
+      body: _loading
+          ? const Center(child: CircularProgressIndicator())
+          : _participantName == null
+              ? const Center(child: Text('Enter a name to continue.'))
+              : ListView(
+                  padding: const EdgeInsets.all(16),
+                  children: [
+                    Card(
+                      elevation: 0,
+                      child: ListTile(
+                        leading: const Icon(Icons.badge_outlined),
+                        title: Text('You are $_participantName'),
+                        subtitle: const Text('Your name is shown when you add or complete a task.'),
+                      ),
+                    ),
+                    const SizedBox(height: 12),
+                    if (_tasks.isEmpty)
+                      const Padding(
+                        padding: EdgeInsets.all(28),
+                        child: Center(child: Text('No tasks in this project yet.')),
+                      )
+                    else
+                      ..._tasks.map((task) {
+                        final done = (task['is_done'] as int? ?? 0) == 1;
+                        final creator = task['created_by'] as String?;
+                        final completer = task['completed_by'] as String?;
+                        return Card(
+                          elevation: 0,
+                          margin: const EdgeInsets.only(bottom: 10),
+                          child: CheckboxListTile(
+                            value: done,
+                            onChanged: (value) => _toggleTask(task, value ?? false),
+                            controlAffinity: ListTileControlAffinity.leading,
+                            title: Text(
+                              task['title'] as String,
+                              style: TextStyle(
+                                fontWeight: FontWeight.w600,
+                                decoration: done ? TextDecoration.lineThrough : null,
+                              ),
+                            ),
+                            subtitle: Padding(
+                              padding: const EdgeInsets.only(top: 5),
+                              child: Column(
+                                crossAxisAlignment: CrossAxisAlignment.start,
+                                children: [
+                                  if (creator != null && creator.isNotEmpty)
+                                    Text('Added by $creator'),
+                                  if (done && completer != null && completer.isNotEmpty)
+                                    Text('Completed by $completer',
+                                      style: TextStyle(
+                                        color: Theme.of(context).colorScheme.primary,
+                                        fontWeight: FontWeight.w700,
+                                      )),
+                                ],
+                              ),
+                            ),
+                            secondary: IconButton(
+                              tooltip: 'Delete task',
+                              icon: const Icon(Icons.delete_outline),
+                              onPressed: () async {
+                                await widget.database.deleteProjectTask(task['id'] as int);
+                                await _loadTasks();
+                              },
+                            ),
+                          ),
+                        );
+                      }),
+                  ],
+                ),
     );
   }
 }
