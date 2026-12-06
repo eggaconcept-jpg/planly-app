@@ -217,13 +217,15 @@ class PlanlyPeerService {
     };
   }
 
-  void sendProjectPacket(Map<String, dynamic> packet) {
+  Future<void> sendProjectPacket(Map<String, dynamic> packet) async {
     final encoded = jsonEncode(packet);
+    final sends = <Future<void>>[];
     for (final channel in _channels.values) {
       if (channel.state == RTCDataChannelState.RTCDataChannelOpen) {
-        channel.send(RTCDataChannelMessage(encoded));
+        sends.add(channel.send(RTCDataChannelMessage(encoded)));
       }
     }
+    await Future.wait(sends);
   }
 
   Future<void> leaveRoom() async {
