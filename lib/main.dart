@@ -893,6 +893,18 @@ class _PlannerHomePageState extends State<PlannerHomePage> {
       appBar: AppBar(
         title: const Text('Planly', style: TextStyle(fontWeight: FontWeight.w800, letterSpacing: -0.5)),
         actions: [
+          PopupMenuButton<String>(
+            onSelected: (value) {
+              Navigator.of(context).push(MaterialPageRoute(
+                builder: (_) => LegalDocumentPage(privacy: value == 'privacy'),
+              ));
+            },
+            itemBuilder: (context) => [
+              PopupMenuItem(value: 'privacy', child: Text(AppStrings.of(context).t('privacy'))),
+              PopupMenuItem(value: 'terms', child: Text(AppStrings.of(context).t('terms'))),
+            ],
+            icon: const Icon(Icons.more_vert),
+          ),
           const CircleAvatar(radius: 16, child: Icon(Icons.person_outline, size: 19)),
           const SizedBox(width: 8),
         ],
