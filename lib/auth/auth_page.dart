@@ -19,6 +19,7 @@ class _AuthPageState extends State<AuthPage> {
   bool _busy = false;
   bool _obscurePassword = true;
   bool _acceptedTerms = false;
+  bool _acknowledgedPrivacy = false;
 
   @override
   void dispose() {
@@ -29,7 +30,7 @@ class _AuthPageState extends State<AuthPage> {
 
   Future<void> _submit() async {
     if (!_formKey.currentState!.validate()) return;
-    if (_isSignUp && !_acceptedTerms) {
+    if (_isSignUp && (!_acceptedTerms || !_acknowledgedPrivacy)) {
       ScaffoldMessenger.of(context).showSnackBar(
         SnackBar(content: Text(AppStrings.of(context).t('accept_terms_error'))),
       );
@@ -50,8 +51,8 @@ class _AuthPageState extends State<AuthPage> {
         );
         if (!mounted) return;
         final message = response.session == null
-            ? 'Account created. Check your email to confirm your address.'
-            : 'Your account is ready.';
+            ? AppStrings.of(context).t('confirm_email')
+            : AppStrings.of(context).t('account_ready');
         ScaffoldMessenger.of(context).showSnackBar(
           SnackBar(content: Text(message)),
         );
@@ -70,7 +71,7 @@ class _AuthPageState extends State<AuthPage> {
     } catch (error) {
       if (mounted) {
         ScaffoldMessenger.of(context).showSnackBar(
-          const SnackBar(content: Text('Something went wrong. Please try again.')),
+          SnackBar(content: Text(AppStrings.of(context).t('error'))),
         );
       }
     } finally {
@@ -82,7 +83,7 @@ class _AuthPageState extends State<AuthPage> {
     final email = _email.text.trim();
     if (email.isEmpty || !email.contains('@')) {
       ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(content: Text('Enter your email address first.')),
+        SnackBar(content: Text(AppStrings.of(context).t('valid_email'))),
       );
       return;
     }
@@ -90,7 +91,7 @@ class _AuthPageState extends State<AuthPage> {
       await Supabase.instance.client.auth.resetPasswordForEmail(email);
       if (mounted) {
         ScaffoldMessenger.of(context).showSnackBar(
-          const SnackBar(content: Text('Password reset instructions sent to your email.')),
+          SnackBar(content: Text(AppStrings.of(context).t('reset_sent'))),
         );
       }
     } on AuthException catch (error) {
@@ -152,7 +153,7 @@ class _AuthPageState extends State<AuthPage> {
                       controller: _email,
                       keyboardType: TextInputType.emailAddress,
                       autofillHints: const [AutofillHints.email],
-                      decoration: const InputDecoration(
+                      decoration: InputDecoration(
                         labelText: s.t('email'),
                         prefixIcon: Icon(Icons.email_outlined),
                         border: OutlineInputBorder(),
@@ -193,6 +194,13 @@ class _AuthPageState extends State<AuthPage> {
                         ),
                       ),
                     if (_isSignUp) ...[
+                      CheckboxListTile(
+                        value: _acknowledgedPrivacy,
+                        onChanged: (value) => setState(() => _acknowledgedPrivacy = value ?? false),
+                        controlAffinity: ListTileControlAffinity.leading,
+                        contentPadding: EdgeInsets.zero,
+                        title: Text(s.t('privacy_info')),
+                      ),
                       CheckboxListTile(
                         value: _acceptedTerms,
                         onChanged: (value) => setState(() => _acceptedTerms = value ?? false),
