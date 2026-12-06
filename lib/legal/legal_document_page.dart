@@ -1,5 +1,4 @@
 import 'package:flutter/material.dart';
-import 'package:url_launcher/url_launcher.dart';
 
 import '../l10n/app_strings.dart';
 
@@ -175,11 +174,7 @@ Provider's full legal identity and address; minimum age; collaboration rules; co
           const SizedBox(height: 18),
           SelectableText(content, style: Theme.of(context).textTheme.bodyMedium?.copyWith(height: 1.5)),
           const SizedBox(height: 18),
-          TextButton.icon(
-            onPressed: () => launchUrl(Uri(scheme: 'mailto', path: _email)),
-            icon: const Icon(Icons.email_outlined),
-            label: Text(_email),
-          ),
+          SelectableText('Contact: $_email'),
         ],
       ),
     );
