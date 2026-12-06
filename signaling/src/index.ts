@@ -57,7 +57,7 @@ export class Room {
       // Tell the joining device about currently connected peers so mesh setup
       // also works when those peers joined before it.
       for (const peer of peers) {
-        if (peer === sender || peer.readyState !== WebSocket.READY_STATE_OPEN) continue;
+        if (peer === sender || peer.readyState !== WebSocket.OPEN) continue;
         const attachment = peer.deserializeAttachment() as { peerId?: string } | null;
         if (attachment?.peerId) {
           sender.send(JSON.stringify({ type: "peer-present", from: attachment.peerId }));
@@ -67,7 +67,7 @@ export class Room {
 
     // Relay only transient signaling packets; never persist messages or project content.
     for (const peer of peers) {
-      if (peer !== sender && peer.readyState === WebSocket.READY_STATE_OPEN) {
+      if (peer !== sender && peer.readyState === WebSocket.OPEN) {
         try {
           peer.send(message);
         } catch {
