@@ -1,0 +1,29 @@
+name: Validate Planly signaling Worker
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - 'signaling/**'
+      - '.github/workflows/validate-signaling.yml'
+  pull_request:
+    branches: [main]
+    paths:
+      - 'signaling/**'
+
+concurrency:
+  group: planly-signaling-validation-${{ github.ref }}
+  cancel-in-progress: true
+
+permissions:
+  contents: read
+
+jobs:
+  validate:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@v4
+      - name: Validate Worker bundle
+        working-directory: signaling
+        run: npx --yes wrangler@4 deploy --dry-run --outdir /tmp/planly-signaling-build
