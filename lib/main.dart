@@ -1,11 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter/cupertino.dart';
 import 'package:flutter_localizations/flutter_localizations.dart';
-import 'package:supabase_flutter/supabase_flutter.dart';
 
-import 'config/supabase_config.dart';
-import 'auth/auth_gate.dart';
-import 'account/account_page.dart';
 import 'l10n/app_strings.dart';
 import 'models/planly_task.dart';
 import 'services/task_database.dart';
@@ -13,19 +9,6 @@ import 'services/notification_service.dart';
 
 Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
-
-  SupabaseConfig.logConfigurationStatus();
-  if (SupabaseConfig.isConfigured) {
-    try {
-      await Supabase.initialize(
-        url: SupabaseConfig.projectUrl,
-        publishableKey: SupabaseConfig.publishableKey,
-      );
-    } catch (error, stackTrace) {
-      debugPrint('Planly: Supabase initialization failed: $error');
-      debugPrintStack(stackTrace: stackTrace);
-    }
-  }
 
   runApp(const PlanlyApp());
 }
@@ -56,9 +39,7 @@ class PlanlyApp extends StatelessWidget {
         ),
         scaffoldBackgroundColor: const Color(0xFFF8F7FC),
       ),
-      home: SupabaseConfig.isConfigured
-          ? const AuthGate()
-          : const PlannerHomePage(),
+      home: const PlannerHomePage(),
     ),
     );
   }
@@ -673,13 +654,7 @@ class _PlannerHomePageState extends State<PlannerHomePage> {
       appBar: AppBar(
         title: const Text('Planly', style: TextStyle(fontWeight: FontWeight.w800, letterSpacing: -0.5)),
         actions: [
-          IconButton(
-            tooltip: 'Profile',
-            onPressed: SupabaseConfig.isConfigured
-                ? () => Navigator.of(context).push(MaterialPageRoute(builder: (_) => const AccountPage()))
-                : null,
-            icon: const CircleAvatar(radius: 16, child: Icon(Icons.person_outline, size: 19)),
-          ),
+          const CircleAvatar(radius: 16, child: Icon(Icons.person_outline, size: 19)),
           const SizedBox(width: 8),
         ],
       ),
