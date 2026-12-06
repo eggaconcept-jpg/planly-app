@@ -1352,39 +1352,3 @@ class _SharedProjectPageState extends State<SharedProjectPage> {
       ),
     ));
   }
-
-  @override
-  void dispose() {
-    _linkSubscription?.cancel();
-    super.dispose();
-  }
-
-  @override
-  Widget build(BuildContext context) {
-    return ValueListenableBuilder<Locale>(
-      valueListenable: PlanlyLocale.current,
-      builder: (context, locale, child) => MaterialApp(
-        navigatorKey: planlyNavigatorKey,
-        locale: locale,
-        supportedLocales: PlanlyLocale.supported,
-        localizationsDelegates: const [
-          PlanlyStringsDelegate(),
-          DefaultMaterialLocalizations.delegate,
-          DefaultWidgetsLocalizations.delegate,
-          DefaultCupertinoLocalizations.delegate,
-        ],
-        title: 'Planly',
-        debugShowCheckedModeBanner: false,
-        theme: ThemeData(
-          useMaterial3: true,
-          colorScheme: ColorScheme.fromSeed(
-            seedColor: const Color(0xFF6750A4),
-            brightness: Brightness.light,
-          ),
-          scaffoldBackgroundColor: const Color(0xFFF8F7FC),
-        ),
-        home: const ConsentGate(),
-      ),
-    );
-  }
-}
