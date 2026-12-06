@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 
 import 'models/planly_task.dart';
 import 'services/task_database.dart';
+import 'services/notification_service.dart';
 
 void main() {
   WidgetsFlutterBinding.ensureInitialized();
@@ -47,7 +48,29 @@ class _PlannerHomePageState extends State<PlannerHomePage> {
   @override
   void initState() {
     super.initState();
+    _initializeNotifications();
     _loadTasks();
+  }
+
+  Future<void> _initializeNotifications() async {
+    try {
+      await NotificationService.instance.initialize();
+      final tasks = await _database.getTasks();
+      for (final task in tasks) {
+        if (!task.isDone &&
+            task.id != null &&
+            task.reminderAt != null &&
+            task.reminderAt!.isAfter(DateTime.now())) {
+          await NotificationService.instance.scheduleReminder(
+            id: task.id!,
+            taskTitle: task.title,
+            reminderAt: task.reminderAt!,
+          );
+        }
+      }
+    } catch (error) {
+      // The planner remains usable if notification permission is unavailable.
+    }
   }
 
   Future<void> _loadTasks() async {
@@ -117,6 +140,7 @@ class _PlannerHomePageState extends State<PlannerHomePage> {
     );
 
     DateTime? dueAt;
+    DateTime? reminderAt;
     if (addDueDate == true && mounted) {
       dueAt = await showDatePicker(
         context: context,
@@ -124,9 +148,62 @@ class _PlannerHomePageState extends State<PlannerHomePage> {
         firstDate: DateTime(2020),
         lastDate: DateTime(2100),
       );
+      if (dueAt != null && mounted) {
+        final wantsReminder = await showDialog<bool>(
+          context: context,
+          builder: (context) => AlertDialog(
+            title: const Text('Set a reminder?'),
+            content: const Text('Choose a time to receive a notification on this device.'),
+            actions: [
+              TextButton(
+                onPressed: () => Navigator.pop(context, false),
+                child: const Text('No reminder'),
+              ),
+              FilledButton(
+                onPressed: () => Navigator.pop(context, true),
+                child: const Text('Choose time'),
+              ),
+            ],
+          ),
+        );
+        if (wantsReminder == true && mounted) {
+          final reminderTime = await showTimePicker(
+            context: context,
+            initialTime: const TimeOfDay(hour: 9, minute: 0),
+          );
+          if (reminderTime != null) {
+            reminderAt = DateTime(
+              dueAt.year,
+              dueAt.month,
+              dueAt.day,
+              reminderTime.hour,
+              reminderTime.minute,
+            );
+            if (!reminderAt.isAfter(DateTime.now())) {
+              reminderAt = null;
+              if (mounted) {
+                ScaffoldMessenger.of(context).showSnackBar(
+                  const SnackBar(content: Text('Choose a future reminder time.')),
+                );
+              }
+            }
+          }
+        }
+      }
     }
 
-    final task = await _database.addTask(title, dueAt: dueAt);
+    final task = await _database.addTask(
+      title,
+      dueAt: dueAt,
+      reminderAt: reminderAt,
+    );
+    if (task.id != null && task.reminderAt != null) {
+      await NotificationService.instance.scheduleReminder(
+        id: task.id!,
+        taskTitle: task.title,
+        reminderAt: task.reminderAt!,
+      );
+    }
     if (!mounted) return;
     setState(() {
       _tasks.insert(0, task);
@@ -141,6 +218,17 @@ class _PlannerHomePageState extends State<PlannerHomePage> {
   Future<void> _toggleTask(PlanlyTask task, bool isDone) async {
     final updated = task.copyWith(isDone: isDone);
     await _database.updateTask(updated);
+    if (task.id != null) {
+      if (isDone) {
+        await NotificationService.instance.cancelReminder(task.id!);
+      } else if (task.reminderAt != null) {
+        await NotificationService.instance.scheduleReminder(
+          id: task.id!,
+          taskTitle: task.title,
+          reminderAt: task.reminderAt!,
+        );
+      }
+    }
     if (!mounted) return;
     setState(() {
       _tasks = _tasks
@@ -156,6 +244,7 @@ class _PlannerHomePageState extends State<PlannerHomePage> {
   Future<void> _deleteTask(PlanlyTask task) async {
     if (task.id == null) return;
     await _database.deleteTask(task.id!);
+    await NotificationService.instance.cancelReminder(task.id!);
     if (!mounted) return;
     setState(() => _tasks.removeWhere((item) => item.id == task.id));
   }
