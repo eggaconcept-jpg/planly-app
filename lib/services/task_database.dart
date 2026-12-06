@@ -8,7 +8,7 @@ class TaskDatabase {
 
   static final TaskDatabase instance = TaskDatabase._();
   static const _databaseName = 'planly.db';
-  static const _databaseVersion = 1;
+  static const _databaseVersion = 2;
   Database? _database;
 
   Future<Database> get database async {
@@ -27,9 +27,15 @@ class TaskDatabase {
             title TEXT NOT NULL,
             is_done INTEGER NOT NULL DEFAULT 0,
             created_at TEXT NOT NULL,
-            due_at TEXT
+            due_at TEXT,
+            reminder_at TEXT
           )
         ''');
+      },
+      onUpgrade: (db, oldVersion, newVersion) async {
+        if (oldVersion < 2) {
+          await db.execute('ALTER TABLE tasks ADD COLUMN reminder_at TEXT');
+        }
       },
     );
 
@@ -45,12 +51,17 @@ class TaskDatabase {
     return rows.map(PlanlyTask.fromMap).toList();
   }
 
-  Future<PlanlyTask> addTask(String title, {DateTime? dueAt}) async {
+  Future<PlanlyTask> addTask(
+    String title, {
+    DateTime? dueAt,
+    DateTime? reminderAt,
+  }) async {
     final db = await database;
     final task = PlanlyTask(
       title: title,
       createdAt: DateTime.now(),
       dueAt: dueAt,
+      reminderAt: reminderAt,
     );
     final id = await db.insert('tasks', task.toMap());
     return task.copyWith(id: id);
