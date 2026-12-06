@@ -643,6 +643,57 @@ class _PlannerHomePageState extends State<PlannerHomePage> {
     await _loadSharedProjects();
   }
 
+  Future<void> _configureSignaling() async {
+    final current = await _database.getSetting('signaling_url') ?? '';
+    final controller = TextEditingController(text: current);
+    final value = await showDialog<String>(
+      context: context,
+      builder: (context) => AlertDialog(
+        title: const Text('Connection service'),
+        content: Column(
+          mainAxisSize: MainAxisSize.min,
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            const Text('Enter the HTTPS address of the Planly signaling Worker. It forwards connection setup only; project data stays on devices.'),
+            const SizedBox(height: 12),
+            TextField(
+              controller: controller,
+              keyboardType: TextInputType.url,
+              decoration: const InputDecoration(hintText: 'https://your-worker.workers.dev'),
+            ),
+          ],
+        ),
+        actions: [
+          TextButton(onPressed: () => Navigator.pop(context), child: const Text('Cancel')),
+          FilledButton(
+            onPressed: () => Navigator.pop(context, controller.text.trim()),
+            child: const Text('Save'),
+          ),
+        ],
+      ),
+    );
+    controller.dispose();
+    if (value == null) return;
+    if (value.isEmpty) {
+      await _database.saveSetting('signaling_url', '');
+      return;
+    }
+    final uri = Uri.tryParse(value);
+    if (uri == null || !['https', 'http'].contains(uri.scheme) || uri.host.isEmpty) {
+      if (!mounted) return;
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(content: Text('Enter a valid HTTPS address.')),
+      );
+      return;
+    }
+    await _database.saveSetting('signaling_url', '${uri.scheme}://${uri.authority}');
+    if (mounted) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(content: Text('Connection service saved on this device.')),
+      );
+    }
+  }
+
   Widget _buildSharedPage() {
     return ListView(
       padding: const EdgeInsets.fromLTRB(20, 20, 20, 100),
@@ -657,8 +708,14 @@ class _PlannerHomePageState extends State<PlannerHomePage> {
         Text('Shared projects',
             style: Theme.of(context).textTheme.headlineLarge?.copyWith(fontWeight: FontWeight.w800)),
         const SizedBox(height: 8),
-        const Text('Projects are stored on this device. Online invitations and live syncing are the next development step.'),
+        const Text('Projects stay on your device. Invite people by link and sync changes directly between connected devices.'),
         const SizedBox(height: 16),
+        OutlinedButton.icon(
+          onPressed: _configureSignaling,
+          icon: const Icon(Icons.settings_ethernet),
+          label: const Text('Connection settings'),
+        ),
+        const SizedBox(height: 8),
         FilledButton.icon(
           onPressed: _createSharedProject,
           icon: const Icon(Icons.add),
@@ -689,7 +746,7 @@ class _PlannerHomePageState extends State<PlannerHomePage> {
                 leading: const CircleAvatar(child: Icon(Icons.folder_outlined)),
                 title: Text(project['name'] as String,
                     style: const TextStyle(fontWeight: FontWeight.w700)),
-                subtitle: const Text('Open project · Local storage'),
+                subtitle: const Text('Open project · Invite participants'),
                 onTap: () => Navigator.of(context).push(MaterialPageRoute(
                 builder: (_) => SharedProjectPage(
                   database: _database,
