@@ -41,8 +41,32 @@ export class Room {
       sender.close(1009, "Invalid or oversized signaling packet");
       return;
     }
-    // Only relay transient WebRTC signaling. Never persist messages or project content.
-    for (const peer of this.state.getWebSockets()) {
+
+    let packet: Record<string, unknown>;
+    try {
+      packet = JSON.parse(message) as Record<string, unknown>;
+    } catch {
+      sender.close(1003, "Invalid signaling packet");
+      return;
+    }
+
+    const peers = this.state.getWebSockets();
+    if (packet.type === "hello" && typeof packet.from === "string") {
+      // Keep only a peer identifier as an ephemeral WebSocket attachment.
+      sender.serializeAttachment({ peerId: packet.from });
+      // Tell the joining device about currently connected peers so mesh setup
+      // also works when those peers joined before it.
+      for (const peer of peers) {
+        if (peer === sender || peer.readyState !== WebSocket.READY_STATE_OPEN) continue;
+        const attachment = peer.deserializeAttachment() as { peerId?: string } | null;
+        if (attachment?.peerId) {
+          sender.send(JSON.stringify({ type: "peer-present", from: attachment.peerId }));
+        }
+      }
+    }
+
+    // Relay only transient signaling packets; never persist messages or project content.
+    for (const peer of peers) {
       if (peer !== sender && peer.readyState === WebSocket.READY_STATE_OPEN) {
         try {
           peer.send(message);
