@@ -3,6 +3,7 @@ import 'package:supabase_flutter/supabase_flutter.dart';
 
 import 'config/supabase_config.dart';
 import 'auth/auth_gate.dart';
+import 'l10n/app_strings.dart';
 import 'models/planly_task.dart';
 import 'services/task_database.dart';
 import 'services/notification_service.dart';
@@ -31,7 +32,17 @@ class PlanlyApp extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return MaterialApp(
+    return ValueListenableBuilder<Locale>(
+      valueListenable: PlanlyLocale.current,
+      builder: (context, locale, child) => MaterialApp(
+      locale: locale,
+      supportedLocales: PlanlyLocale.supported,
+      localizationsDelegates: const [
+        PlanlyStringsDelegate(),
+        DefaultMaterialLocalizations.delegate,
+        DefaultWidgetsLocalizations.delegate,
+        DefaultCupertinoLocalizations.delegate,
+      ],
       title: 'Planly',
       debugShowCheckedModeBanner: false,
       theme: ThemeData(
@@ -45,6 +56,7 @@ class PlanlyApp extends StatelessWidget {
       home: SupabaseConfig.isConfigured
           ? const AuthGate()
           : const PlannerHomePage(),
+    ),
     );
   }
 }
