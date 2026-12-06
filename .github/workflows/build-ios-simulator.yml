@@ -1,0 +1,33 @@
+name: Build Planly for iOS (unsigned validation)
+
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+
+jobs:
+  build-ios-simulator:
+    runs-on: macos-latest
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@v4
+
+      - name: Set up Flutter
+        uses: subosito/flutter-action@v2
+        with:
+          channel: stable
+          cache: true
+
+      - name: Install dependencies
+        run: flutter pub get
+
+      - name: Build iOS simulator app
+        run: flutter build ios --simulator --no-codesign
+
+      - name: Upload simulator build for validation
+        uses: actions/upload-artifact@v4
+        with:
+          name: planly-ios-simulator-app
+          path: build/ios/iphonesimulator/Runner.app
+          if-no-files-found: error
+          retention-days: 14
