@@ -20,6 +20,8 @@ class PlanlyPeerService {
   StreamSubscription<dynamic>? _signalingSubscription;
   final Map<String, RTCPeerConnection> _connections = {};
   final Map<String, RTCDataChannel> _channels = {};
+  final Map<String, List<RTCIceCandidate>> _pendingCandidates = {};
+  final Set<String> _remoteDescriptionReady = {};
   final StreamController<Map<String, dynamic>> _messages =
       StreamController<Map<String, dynamic>>.broadcast();
   final StreamController<String> _peerEvents = StreamController<String>.broadcast();
@@ -95,17 +97,23 @@ class PlanlyPeerService {
           await connection.setRemoteDescription(
             RTCSessionDescription(sdp['sdp'] as String?, sdp['type'] as String?),
           );
+          await _flushCandidates(from, connection);
         }
         break;
       case 'ice':
         final connection = _connections[from];
         final candidate = packet['candidate'] as Map<String, dynamic>?;
-        if (connection != null && candidate != null) {
-          await connection.addCandidate(RTCIceCandidate(
+        if (candidate != null) {
+          final ice = RTCIceCandidate(
             candidate['candidate'] as String?,
             candidate['sdpMid'] as String?,
             candidate['sdpMLineIndex'] as int?,
-          ));
+          );
+          if (connection == null || !_remoteDescriptionReady.contains(from)) {
+            (_pendingCandidates[from] ??= []).add(ice);
+          } else {
+            await connection.addCandidate(ice);
+          }
         }
         break;
     }
@@ -165,6 +173,7 @@ class PlanlyPeerService {
     await connection.setRemoteDescription(
       RTCSessionDescription(sdp['sdp'] as String?, sdp['type'] as String?),
     );
+    await _flushCandidates(remotePeerId, connection);
     final answer = await connection.createAnswer();
     await connection.setLocalDescription(answer);
     _sendSignal({
@@ -173,6 +182,17 @@ class PlanlyPeerService {
       'to': remotePeerId,
       'sdp': answer.toMap(),
     });
+  }
+
+  Future<void> _flushCandidates(
+    String remotePeerId,
+    RTCPeerConnection connection,
+  ) async {
+    _remoteDescriptionReady.add(remotePeerId);
+    final pending = _pendingCandidates.remove(remotePeerId) ?? const [];
+    for (final candidate in pending) {
+      await connection.addCandidate(candidate);
+    }
   }
 
   void _registerDataChannel(String remotePeerId, RTCDataChannel channel) {
@@ -220,6 +240,8 @@ class PlanlyPeerService {
       await connection.dispose();
     }
     _connections.clear();
+    _pendingCandidates.clear();
+    _remoteDescriptionReady.clear();
     _roomCode = null;
   }
 
