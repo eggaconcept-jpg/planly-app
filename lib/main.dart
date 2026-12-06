@@ -1,4 +1,7 @@
 import 'dart:async';
+import 'dart:io';
+
+import 'package:google_mobile_ads/google_mobile_ads.dart';
 
 import 'package:app_links/app_links.dart';
 import 'package:flutter/material.dart';
@@ -14,6 +17,10 @@ import 'legal/legal_document_page.dart';
 
 Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
+
+  if (Platform.isAndroid) {
+    await MobileAds.instance.initialize();
+  }
 
   runApp(const PlanlyApp());
 }
@@ -992,19 +999,110 @@ class _PlannerHomePageState extends State<PlannerHomePage> {
       floatingActionButton: _selectedTab == 2
           ? null
           : FloatingActionButton(onPressed: _addTask, child: const Icon(Icons.add)),
-      bottomNavigationBar: NavigationBar(
-        selectedIndex: _selectedTab,
-        onDestinationSelected: (index) => setState(() => _selectedTab = index),
-        destinations: const [
-          NavigationDestination(icon: Icon(Icons.check_circle_outline), label: 'Tasks'),
-          NavigationDestination(icon: Icon(Icons.calendar_month_outlined), label: 'Calendar'),
-          NavigationDestination(icon: Icon(Icons.people_outline), label: 'Shared'),
+      bottomNavigationBar: Column(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          const PlanlyBannerAd(),
+          NavigationBar(
+            selectedIndex: _selectedTab,
+            onDestinationSelected: (index) => setState(() => _selectedTab = index),
+            destinations: const [
+              NavigationDestination(icon: Icon(Icons.check_circle_outline), label: 'Tasks'),
+              NavigationDestination(icon: Icon(Icons.calendar_month_outlined), label: 'Calendar'),
+              NavigationDestination(icon: Icon(Icons.people_outline), label: 'Shared'),
+            ],
+          ),
         ],
       ),
     );
   }
 }
 
+
+class PlanlyBannerAd extends StatefulWidget {
+  const PlanlyBannerAd({super.key});
+
+  @override
+  State<PlanlyBannerAd> createState() => _PlanlyBannerAdState();
+}
+
+class _PlanlyBannerAdState extends State<PlanlyBannerAd> {
+  static const String _productionAdUnitId =
+      'ca-app-pub-3370953741753340/4963149611';
+  static const String _testAdUnitId =
+      'ca-app-pub-3940256099942544/9214589741';
+  static const bool _forceTestAds =
+      bool.fromEnvironment('ADMOB_TEST_ADS', defaultValue: false);
+
+  BannerAd? _bannerAd;
+
+  String get _adUnitId =>
+      (kDebugMode || _forceTestAds) ? _testAdUnitId : _productionAdUnitId;
+
+  @override
+  void initState() {
+    super.initState();
+    if (Platform.isAndroid) {
+      WidgetsBinding.instance.addPostFrameCallback((_) => _loadBanner());
+    }
+  }
+
+  Future<void> _loadBanner() async {
+    if (!mounted || !Platform.isAndroid) return;
+
+    final width = MediaQuery.sizeOf(context).width.truncate();
+    final size = await AdSize.getLargeAnchoredAdaptiveBannerAdSize(width);
+    if (!mounted || size == null) return;
+
+    final banner = BannerAd(
+      adUnitId: _adUnitId,
+      request: const AdRequest(),
+      size: size,
+      listener: BannerAdListener(
+        onAdLoaded: (ad) {
+          if (!mounted) {
+            ad.dispose();
+            return;
+          }
+          setState(() => _bannerAd = ad as BannerAd);
+        },
+        onAdFailedToLoad: (ad, error) {
+          debugPrint('Planly banner failed to load: $error');
+          ad.dispose();
+        },
+      ),
+    );
+    unawaited(banner.load());
+  }
+
+  @override
+  void dispose() {
+    _bannerAd?.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final banner = _bannerAd;
+    if (!Platform.isAndroid || banner == null) {
+      return const SizedBox.shrink();
+    }
+
+    return SafeArea(
+      top: false,
+      child: Container(
+        width: double.infinity,
+        color: Colors.white,
+        alignment: Alignment.center,
+        child: SizedBox(
+          width: banner.size.width.toDouble(),
+          height: banner.size.height.toDouble(),
+          child: AdWidget(ad: banner),
+        ),
+      ),
+    );
+  }
+}
 
 class SharedProjectPage extends StatefulWidget {
   const SharedProjectPage({
