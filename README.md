@@ -5,6 +5,8 @@ Planly is a cross-platform task planner being built with Flutter for Android and
 ## Current features
 
 - Create and delete personal tasks.
+- Assign due dates and view tasks in a monthly calendar.
+- Set local reminder notifications for scheduled tasks.
 - Mark tasks as complete.
 - Save tasks locally in SQLite so they remain after the app is closed.
 - Track daily completion progress.
@@ -32,8 +34,8 @@ For iOS builds and App Store distribution, a Mac with Xcode is required. Android
 
 ## Planned next steps
 
-1. Calendar view and task due dates.
-2. Local notifications and recurring tasks.
+1. Generate and verify native Android and iOS projects.
+2. Add recurring tasks and improve reminder management.
 3. User accounts and shared lists.
 4. Supabase Realtime synchronization with row-level security.
 
@@ -50,12 +52,7 @@ The notification implementation uses `flutter_local_notifications`, `timezone`, 
 
 ### Native project setup still required
 
-This repository currently contains the Flutter Dart source but does not yet contain generated `android/` and `ios/` project folders. Before installing or publishing the app, generate the native projects with:
-
-```bash
-flutter create . --platforms=android,ios
-flutter pub get
-```
+The repository currently contains the Flutter Dart source. A GitHub Actions workflow named **Generate Android and iOS projects** can create the native `android/` and `ios/` folders and commit them to `main`. Open the repository's Actions tab, select that workflow, choose **Run workflow**, and wait for it to finish. The workflow runs dependency installation, analysis, and tests before committing the generated folders.
 
 For Android scheduled notifications, ensure the app manifest includes the `RECEIVE_BOOT_COMPLETED` permission and the notification plugin's scheduled-notification receivers as documented by the package. Configure Android Gradle desugaring and the required Android Gradle Plugin version from the package's current setup guide.
 
