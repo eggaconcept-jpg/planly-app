@@ -12,7 +12,7 @@ export default {
       return new Response("Planly signaling endpoint. WebSocket upgrade required.", { status: 426 });
     }
 
-    const room = url.pathname.replace(/^\/+|\/+$/g, "");
+    const room = url.pathname.replace(/^\\/+|\\/+$/g, "");
     if (!/^[A-Za-z0-9_-]{20,80}$/.test(room)) {
       return new Response("Invalid room code.", { status: 400 });
     }
@@ -23,11 +23,7 @@ export default {
 };
 
 export class Room {
-  private sockets = new Set<WebSocket>();
-
-  constructor(private state: DurableObjectState) {
-    this.state.acceptWebSocket;
-  }
+  constructor(private state: DurableObjectState) {}
 
   async fetch(request: Request): Promise<Response> {
     if (request.headers.get("Upgrade") !== "websocket") {
@@ -36,24 +32,32 @@ export class Room {
     const pair = new WebSocketPair();
     const client = pair[0];
     const server = pair[1];
-    server.accept();
-    this.sockets.add(server);
-    server.addEventListener("message", (event) => {
-      if (typeof event.data !== "string" || event.data.length > 32_000) {
-        server.close(1009, "Message too large");
-        this.sockets.delete(server);
-        return;
-      }
-      // Relay signaling packets only. Project data is never written to Durable Object storage.
-      for (const peer of this.sockets) {
-        if (peer !== server && peer.readyState === WebSocket.READY_STATE_OPEN) {
-          try { peer.send(event.data); } catch { this.sockets.delete(peer); }
+    this.state.acceptWebSocket(server);
+    return new Response(null, { status: 101, webSocket: client });
+  }
+
+  webSocketMessage(sender: WebSocket, message: string | ArrayBuffer): void {
+    if (typeof message !== "string" || message.length > 32_000) {
+      sender.close(1009, "Invalid or oversized signaling packet");
+      return;
+    }
+    // Only relay transient WebRTC signaling. Never persist messages or project content.
+    for (const peer of this.state.getWebSockets()) {
+      if (peer !== sender && peer.readyState === WebSocket.READY_STATE_OPEN) {
+        try {
+          peer.send(message);
+        } catch {
+          try { peer.close(1011, "Relay error"); } catch {}
         }
       }
-    });
-    const remove = () => this.sockets.delete(server);
-    server.addEventListener("close", remove);
-    server.addEventListener("error", remove);
-    return new Response(null, { status: 101, webSocket: client });
+    }
+  }
+
+  webSocketClose(socket: WebSocket): void {
+    try { socket.close(); } catch {}
+  }
+
+  webSocketError(socket: WebSocket): void {
+    try { socket.close(1011, "Socket error"); } catch {}
   }
 }
