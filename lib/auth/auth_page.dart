@@ -1,6 +1,9 @@
 import 'package:flutter/material.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 
+import '../l10n/app_strings.dart';
+import '../legal/legal_document_page.dart';
+
 class AuthPage extends StatefulWidget {
   const AuthPage({super.key});
 
@@ -15,6 +18,7 @@ class _AuthPageState extends State<AuthPage> {
   bool _isSignUp = false;
   bool _busy = false;
   bool _obscurePassword = true;
+  bool _acceptedTerms = false;
 
   @override
   void dispose() {
@@ -25,6 +29,12 @@ class _AuthPageState extends State<AuthPage> {
 
   Future<void> _submit() async {
     if (!_formKey.currentState!.validate()) return;
+    if (_isSignUp && !_acceptedTerms) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(content: Text(AppStrings.of(context).t('accept_terms_error'))),
+      );
+      return;
+    }
     setState(() => _busy = true);
     try {
       final auth = Supabase.instance.client.auth;
@@ -32,6 +42,11 @@ class _AuthPageState extends State<AuthPage> {
         final response = await auth.signUp(
           email: _email.text.trim(),
           password: _password.text,
+          data: {
+            'terms_version': '1.0',
+            'privacy_version': '1.0',
+            'legal_accepted_at': DateTime.now().toUtc().toIso8601String(),
+          },
         );
         if (!mounted) return;
         final message = response.session == null
@@ -90,6 +105,7 @@ class _AuthPageState extends State<AuthPage> {
   @override
   Widget build(BuildContext context) {
     final colors = Theme.of(context).colorScheme;
+    final s = AppStrings.of(context);
     return Scaffold(
       body: SafeArea(
         child: Center(
@@ -102,13 +118,32 @@ class _AuthPageState extends State<AuthPage> {
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.stretch,
                   children: [
+                    Align(
+                      alignment: Alignment.centerRight,
+                      child: DropdownButton<Locale>(
+                        value: PlanlyLocale.current.value,
+                        items: const [
+                          DropdownMenuItem(value: Locale('ro'), child: Text('Română')),
+                          DropdownMenuItem(value: Locale('en'), child: Text('English')),
+                          DropdownMenuItem(value: Locale('es'), child: Text('Español')),
+                          DropdownMenuItem(value: Locale('de'), child: Text('Deutsch')),
+                          DropdownMenuItem(value: Locale('fr'), child: Text('Français')),
+                          DropdownMenuItem(value: Locale('it'), child: Text('Italiano')),
+                          DropdownMenuItem(value: Locale('tr'), child: Text('Türkçe')),
+                          DropdownMenuItem(value: Locale('pt'), child: Text('Português')),
+                        ],
+                        onChanged: (locale) {
+                          if (locale != null) PlanlyLocale.current.value = locale;
+                        },
+                      ),
+                    ),
                     Icon(Icons.event_note_rounded, size: 54, color: colors.primary),
                     const SizedBox(height: 14),
                     Text('Planly', textAlign: TextAlign.center,
                       style: Theme.of(context).textTheme.headlineLarge?.copyWith(fontWeight: FontWeight.w800)),
                     const SizedBox(height: 8),
                     Text(
-                      _isSignUp ? 'Create your account' : 'Welcome back',
+                      _isSignUp ? s.t('create_account') : s.t('welcome'),
                       textAlign: TextAlign.center,
                       style: Theme.of(context).textTheme.titleLarge,
                     ),
@@ -118,13 +153,13 @@ class _AuthPageState extends State<AuthPage> {
                       keyboardType: TextInputType.emailAddress,
                       autofillHints: const [AutofillHints.email],
                       decoration: const InputDecoration(
-                        labelText: 'Email',
+                        labelText: s.t('email'),
                         prefixIcon: Icon(Icons.email_outlined),
                         border: OutlineInputBorder(),
                       ),
                       validator: (value) {
                         final text = value?.trim() ?? '';
-                        if (!text.contains('@') || !text.contains('.')) return 'Enter a valid email address.';
+                        if (!text.contains('@') || !text.contains('.')) return s.t('valid_email');
                         return null;
                       },
                     ),
@@ -136,7 +171,7 @@ class _AuthPageState extends State<AuthPage> {
                           ? const [AutofillHints.newPassword]
                           : const [AutofillHints.password],
                       decoration: InputDecoration(
-                        labelText: 'Password',
+                        labelText: s.t('password'),
                         prefixIcon: const Icon(Icons.lock_outline),
                         border: const OutlineInputBorder(),
                         suffixIcon: IconButton(
@@ -145,7 +180,7 @@ class _AuthPageState extends State<AuthPage> {
                         ),
                       ),
                       validator: (value) {
-                        if ((value ?? '').length < 8) return 'Use at least 8 characters.';
+                        if ((value ?? '').length < 8) return s.t('password_length');
                         return null;
                       },
                     ),
@@ -154,9 +189,31 @@ class _AuthPageState extends State<AuthPage> {
                         alignment: Alignment.centerRight,
                         child: TextButton(
                           onPressed: _busy ? null : _resetPassword,
-                          child: const Text('Forgot password?'),
+                          child: Text(s.t('forgot')),
                         ),
                       ),
+                    if (_isSignUp) ...[
+                      CheckboxListTile(
+                        value: _acceptedTerms,
+                        onChanged: (value) => setState(() => _acceptedTerms = value ?? false),
+                        controlAffinity: ListTileControlAffinity.leading,
+                        contentPadding: EdgeInsets.zero,
+                        title: Text(s.t('terms_required')),
+                      ),
+                      Wrap(
+                        spacing: 12,
+                        children: [
+                          TextButton(
+                            onPressed: () => Navigator.push(context, MaterialPageRoute(builder: (_) => const LegalDocumentPage(privacy: false))),
+                            child: Text(s.t('terms')),
+                          ),
+                          TextButton(
+                            onPressed: () => Navigator.push(context, MaterialPageRoute(builder: (_) => const LegalDocumentPage(privacy: true))),
+                            child: Text(s.t('privacy')),
+                          ),
+                        ],
+                      ),
+                    ],
                     const SizedBox(height: 12),
                     FilledButton(
                       onPressed: _busy ? null : _submit,
@@ -164,15 +221,15 @@ class _AuthPageState extends State<AuthPage> {
                         padding: const EdgeInsets.symmetric(vertical: 14),
                         child: _busy
                             ? const SizedBox(width: 20, height: 20, child: CircularProgressIndicator(strokeWidth: 2))
-                            : Text(_isSignUp ? 'Create account' : 'Sign in'),
+                            : Text(_isSignUp ? s.t('sign_up') : s.t('sign_in')),
                       ),
                     ),
                     const SizedBox(height: 12),
                     TextButton(
                       onPressed: _busy ? null : () => setState(() => _isSignUp = !_isSignUp),
                       child: Text(_isSignUp
-                          ? 'Already have an account? Sign in'
-                          : 'New to Planly? Create an account'),
+                          ? s.t('existing_user')
+                          : s.t('new_user')),
                     ),
                   ],
                 ),
