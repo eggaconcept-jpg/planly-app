@@ -26,7 +26,6 @@ class PlanlyPeerService {
       StreamController<Map<String, dynamic>>.broadcast();
   final StreamController<String> _peerEvents = StreamController<String>.broadcast();
 
-  String? _roomCode;
   bool _closed = false;
 
   Stream<Map<String, dynamic>> get messages => _messages.stream;
@@ -39,7 +38,6 @@ class PlanlyPeerService {
       throw ArgumentError('Invalid invitation code.');
     }
     await leaveRoom();
-    _roomCode = roomCode;
 
     final base = Uri.parse(signalingBaseUrl);
     final scheme = base.scheme == 'https' ? 'wss' : 'ws';
@@ -244,7 +242,6 @@ class PlanlyPeerService {
     _connections.clear();
     _pendingCandidates.clear();
     _remoteDescriptionReady.clear();
-    _roomCode = null;
   }
 
   Future<void> dispose() async {
