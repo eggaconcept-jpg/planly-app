@@ -1,5 +1,6 @@
 import 'package:path/path.dart' as path;
 import 'package:sqflite/sqflite.dart';
+import 'package:uuid/uuid.dart';
 
 import '../models/planly_task.dart';
 
@@ -8,8 +9,11 @@ class TaskDatabase {
 
   static final TaskDatabase instance = TaskDatabase._();
   static const _databaseName = 'planly.db';
-  static const _databaseVersion = 4;
+  static const _databaseVersion = 5;
+  static const _uuid = Uuid();
   Database? _database;
+
+  String _now() => DateTime.now().toUtc().toIso8601String();
 
   Future<Database> get database async {
     if (_database != null) return _database!;
@@ -39,13 +43,41 @@ class TaskDatabase {
           await db.execute('ALTER TABLE tasks ADD COLUMN reminder_at TEXT');
         }
         if (oldVersion < 3) {
+          // New installs/upgrades from v2 receive the current project schema.
           await _createProjectTables(db);
         }
-        if (oldVersion < 4) {
+        if (oldVersion >= 3 && oldVersion < 4) {
           await db.execute('ALTER TABLE shared_project_tasks ADD COLUMN created_by TEXT');
           await db.execute('ALTER TABLE shared_project_tasks ADD COLUMN completed_by TEXT');
           await db.execute('ALTER TABLE shared_project_tasks ADD COLUMN completed_at TEXT');
+        }
+        if (oldVersion < 4) {
           await _createSettingsTable(db);
+        }
+        if (oldVersion >= 3 && oldVersion < 5) {
+          await db.execute('ALTER TABLE shared_projects ADD COLUMN share_id TEXT');
+          await db.execute('ALTER TABLE shared_projects ADD COLUMN updated_at TEXT');
+          await db.execute('ALTER TABLE shared_project_tasks ADD COLUMN task_uuid TEXT');
+          await db.execute('ALTER TABLE shared_project_tasks ADD COLUMN updated_at TEXT');
+          await db.execute('ALTER TABLE shared_project_tasks ADD COLUMN is_deleted INTEGER NOT NULL DEFAULT 0');
+          final projects = await db.query('shared_projects', columns: ['id', 'created_at']);
+          for (final project in projects) {
+            final id = project['id'] as int;
+            await db.update('shared_projects', {
+              'share_id': _uuid.v4(),
+              'updated_at': project['created_at'] as String? ?? _now(),
+            }, where: 'id = ?', whereArgs: [id]);
+          }
+          final tasks = await db.query('shared_project_tasks', columns: ['id', 'created_at']);
+          for (final task in tasks) {
+            final id = task['id'] as int;
+            await db.update('shared_project_tasks', {
+              'task_uuid': _uuid.v4(),
+              'updated_at': task['created_at'] as String? ?? _now(),
+            }, where: 'id = ?', whereArgs: [id]);
+          }
+          await db.execute('CREATE UNIQUE INDEX IF NOT EXISTS idx_shared_projects_share_id ON shared_projects(share_id)');
+          await db.execute('CREATE UNIQUE INDEX IF NOT EXISTS idx_shared_project_tasks_task_uuid ON shared_project_tasks(task_uuid)');
         }
       },
     );
@@ -57,7 +89,9 @@ class TaskDatabase {
       CREATE TABLE shared_projects (
         id INTEGER PRIMARY KEY AUTOINCREMENT,
         name TEXT NOT NULL,
-        created_at TEXT NOT NULL
+        created_at TEXT NOT NULL,
+        share_id TEXT,
+        updated_at TEXT
       )
     ''');
     await db.execute('''
@@ -67,9 +101,17 @@ class TaskDatabase {
         title TEXT NOT NULL,
         is_done INTEGER NOT NULL DEFAULT 0,
         created_at TEXT NOT NULL,
+        created_by TEXT,
+        completed_by TEXT,
+        completed_at TEXT,
+        task_uuid TEXT,
+        updated_at TEXT,
+        is_deleted INTEGER NOT NULL DEFAULT 0,
         FOREIGN KEY(project_id) REFERENCES shared_projects(id) ON DELETE CASCADE
       )
     ''');
+    await db.execute('CREATE UNIQUE INDEX IF NOT EXISTS idx_shared_projects_share_id ON shared_projects(share_id)');
+    await db.execute('CREATE UNIQUE INDEX IF NOT EXISTS idx_shared_project_tasks_task_uuid ON shared_project_tasks(task_uuid)');
   }
 
   Future<void> _createSettingsTable(DatabaseExecutor db) async {
@@ -95,6 +137,22 @@ class TaskDatabase {
     await db.insert('app_settings', {
       'setting_key': 'participant_name',
       'setting_value': name,
+    }, conflictAlgorithm: ConflictAlgorithm.replace);
+  }
+
+  Future<String?> getSetting(String key) async {
+    final db = await database;
+    final rows = await db.query('app_settings',
+        columns: ['setting_value'],
+        where: 'setting_key = ?', whereArgs: [key], limit: 1);
+    return rows.isEmpty ? null : rows.first['setting_value'] as String?;
+  }
+
+  Future<void> saveSetting(String key, String value) async {
+    final db = await database;
+    await db.insert('app_settings', {
+      'setting_key': key,
+      'setting_value': value,
     }, conflictAlgorithm: ConflictAlgorithm.replace);
   }
 
@@ -140,10 +198,33 @@ class TaskDatabase {
 
   Future<int> addSharedProject(String name) async {
     final db = await database;
+    final now = _now();
     return db.insert('shared_projects', {
       'name': name,
-      'created_at': DateTime.now().toIso8601String(),
+      'created_at': now,
+      'updated_at': now,
+      'share_id': _uuid.v4(),
     });
+  }
+
+  Future<int> getOrCreateSharedProject(String shareId, {String name = 'Shared project'}) async {
+    final db = await database;
+    final rows = await db.query('shared_projects',
+        columns: ['id'], where: 'share_id = ?', whereArgs: [shareId], limit: 1);
+    if (rows.isNotEmpty) return rows.first['id'] as int;
+    return db.insert('shared_projects', {
+      'name': name,
+      'created_at': _now(),
+      'updated_at': _now(),
+      'share_id': shareId,
+    });
+  }
+
+  Future<String?> getProjectShareId(int projectId) async {
+    final db = await database;
+    final rows = await db.query('shared_projects',
+        columns: ['share_id'], where: 'id = ?', whereArgs: [projectId], limit: 1);
+    return rows.isEmpty ? null : rows.first['share_id'] as String?;
   }
 
   Future<void> deleteSharedProject(int id) async {
@@ -157,16 +238,21 @@ class TaskDatabase {
   Future<List<Map<String, Object?>>> getProjectTasks(int projectId) async {
     final db = await database;
     return db.query('shared_project_tasks',
-        where: 'project_id = ?', whereArgs: [projectId], orderBy: 'created_at DESC');
+        where: 'project_id = ? AND is_deleted = 0',
+        whereArgs: [projectId], orderBy: 'created_at DESC');
   }
 
   Future<int> addProjectTask(int projectId, String title, String createdBy) async {
     final db = await database;
+    final now = _now();
     return db.insert('shared_project_tasks', {
       'project_id': projectId,
+      'task_uuid': _uuid.v4(),
       'title': title,
       'is_done': 0,
-      'created_at': DateTime.now().toIso8601String(),
+      'created_at': now,
+      'updated_at': now,
+      'is_deleted': 0,
       'created_by': createdBy,
     });
   }
@@ -176,12 +262,96 @@ class TaskDatabase {
     await db.update('shared_project_tasks', {
       'is_done': isDone ? 1 : 0,
       'completed_by': isDone ? participantName : null,
-      'completed_at': isDone ? DateTime.now().toIso8601String() : null,
+      'completed_at': isDone ? _now() : null,
+      'updated_at': _now(),
     }, where: 'id = ?', whereArgs: [taskId]);
   }
 
   Future<void> deleteProjectTask(int taskId) async {
     final db = await database;
-    await db.delete('shared_project_tasks', where: 'id = ?', whereArgs: [taskId]);
+    await db.update('shared_project_tasks', {
+      'is_deleted': 1,
+      'updated_at': _now(),
+    }, where: 'id = ?', whereArgs: [taskId]);
+  }
+
+  Future<Map<String, dynamic>?> getProjectSnapshot(int projectId) async {
+    final db = await database;
+    final projectRows = await db.query('shared_projects',
+        where: 'id = ?', whereArgs: [projectId], limit: 1);
+    if (projectRows.isEmpty) return null;
+    final project = Map<String, dynamic>.from(projectRows.first);
+    final tasks = await db.query('shared_project_tasks',
+        where: 'project_id = ?', whereArgs: [projectId]);
+    return {
+      'project': project,
+      'tasks': tasks.map((row) => Map<String, dynamic>.from(row)).toList(),
+    };
+  }
+
+  Future<int> mergeProjectSnapshot(Map<String, dynamic> snapshot) async {
+    final remoteProject = Map<String, dynamic>.from(snapshot['project'] as Map);
+    final shareId = remoteProject['share_id'] as String?;
+    if (shareId == null || shareId.isEmpty) {
+      throw const FormatException('Shared project has no invitation identifier.');
+    }
+
+    final db = await database;
+    return db.transaction((txn) async {
+      final localProjects = await txn.query('shared_projects',
+          where: 'share_id = ?', whereArgs: [shareId], limit: 1);
+      int projectId;
+      if (localProjects.isEmpty) {
+        projectId = await txn.insert('shared_projects', {
+          'name': remoteProject['name'] ?? 'Shared project',
+          'created_at': remoteProject['created_at'] ?? _now(),
+          'updated_at': remoteProject['updated_at'] ?? _now(),
+          'share_id': shareId,
+        });
+      } else {
+        projectId = localProjects.first['id'] as int;
+        final localUpdated = localProjects.first['updated_at'] as String? ?? '';
+        final remoteUpdated = remoteProject['updated_at'] as String? ?? '';
+        if (remoteUpdated.compareTo(localUpdated) > 0) {
+          await txn.update('shared_projects', {
+            'name': remoteProject['name'] ?? localProjects.first['name'],
+            'updated_at': remoteUpdated,
+          }, where: 'id = ?', whereArgs: [projectId]);
+        }
+      }
+
+      final remoteTasks = (snapshot['tasks'] as List? ?? const [])
+          .whereType<Map>()
+          .map((task) => Map<String, dynamic>.from(task));
+      for (final remote in remoteTasks) {
+        final taskUuid = remote['task_uuid'] as String?;
+        if (taskUuid == null || taskUuid.isEmpty) continue;
+        final localRows = await txn.query('shared_project_tasks',
+            where: 'task_uuid = ?', whereArgs: [taskUuid], limit: 1);
+        final values = <String, Object?>{
+          'project_id': projectId,
+          'task_uuid': taskUuid,
+          'title': remote['title'] ?? '',
+          'is_done': remote['is_done'] == 1 || remote['is_done'] == true ? 1 : 0,
+          'created_at': remote['created_at'] ?? _now(),
+          'created_by': remote['created_by'],
+          'completed_by': remote['completed_by'],
+          'completed_at': remote['completed_at'],
+          'updated_at': remote['updated_at'] ?? _now(),
+          'is_deleted': remote['is_deleted'] == 1 || remote['is_deleted'] == true ? 1 : 0,
+        };
+        if (localRows.isEmpty) {
+          await txn.insert('shared_project_tasks', values);
+        } else {
+          final localUpdated = localRows.first['updated_at'] as String? ?? '';
+          final remoteUpdated = values['updated_at'] as String;
+          if (remoteUpdated.compareTo(localUpdated) > 0) {
+            await txn.update('shared_project_tasks', values,
+                where: 'task_uuid = ?', whereArgs: [taskUuid]);
+          }
+        }
+      }
+      return projectId;
+    });
   }
 }
