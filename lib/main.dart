@@ -1,6 +1,5 @@
 import 'package:flutter/material.dart';
 import 'package:flutter/cupertino.dart';
-import 'package:flutter_localizations/flutter_localizations.dart';
 
 import 'l10n/app_strings.dart';
 import 'models/planly_task.dart';
@@ -56,6 +55,7 @@ class _PlannerHomePageState extends State<PlannerHomePage> {
   final _database = TaskDatabase.instance;
   List<PlanlyTask> _tasks = [];
   bool _isLoading = true;
+  List<Map<String, Object?>> _sharedProjects = [];
   int _selectedTab = 0;
   DateTime _visibleMonth = DateUtils.dateOnly(DateTime.now());
   DateTime _selectedDate = DateUtils.dateOnly(DateTime.now());
@@ -65,6 +65,7 @@ class _PlannerHomePageState extends State<PlannerHomePage> {
     super.initState();
     _initializeNotifications();
     _loadTasks();
+    _loadSharedProjects();
   }
 
   Future<void> _initializeNotifications() async {
@@ -607,42 +608,102 @@ class _PlannerHomePageState extends State<PlannerHomePage> {
     );
   }
 
+  Future<void> _loadSharedProjects() async {
+    try {
+      final projects = await _database.getSharedProjects();
+      if (!mounted) return;
+      setState(() => _sharedProjects = projects);
+    } catch (_) {
+      // Personal planning remains available if project storage fails.
+    }
+  }
+
+  Future<void> _createSharedProject() async {
+    final controller = TextEditingController();
+    final name = await showDialog<String>(
+      context: context,
+      builder: (context) => AlertDialog(
+        title: const Text('New shared project'),
+        content: TextField(
+          controller: controller,
+          autofocus: true,
+          decoration: const InputDecoration(hintText: 'Project name'),
+          textCapitalization: TextCapitalization.sentences,
+          onSubmitted: (value) => Navigator.pop(context, value.trim()),
+        ),
+        actions: [
+          TextButton(onPressed: () => Navigator.pop(context), child: const Text('Cancel')),
+          FilledButton(
+            onPressed: () => Navigator.pop(context, controller.text.trim()),
+            child: const Text('Create'),
+          ),
+        ],
+      ),
+    );
+    controller.dispose();
+    if (name == null || name.isEmpty) return;
+    await _database.addSharedProject(name);
+    await _loadSharedProjects();
+  }
+
   Widget _buildSharedPage() {
     return ListView(
       padding: const EdgeInsets.fromLTRB(20, 20, 20, 100),
       children: [
-        Text(
-          'TOGETHER IS BETTER',
-          style: Theme.of(context).textTheme.labelMedium?.copyWith(
-                letterSpacing: 1.4,
-                color: Theme.of(context).colorScheme.primary,
-                fontWeight: FontWeight.w700,
-              ),
-        ),
+        Text('TOGETHER IS BETTER',
+            style: Theme.of(context).textTheme.labelMedium?.copyWith(
+              letterSpacing: 1.4,
+              color: Theme.of(context).colorScheme.primary,
+              fontWeight: FontWeight.w700,
+            )),
         const SizedBox(height: 8),
-        Text(
-          'Shared lists',
-          style: Theme.of(context).textTheme.headlineLarge?.copyWith(fontWeight: FontWeight.w800),
+        Text('Shared projects',
+            style: Theme.of(context).textTheme.headlineLarge?.copyWith(fontWeight: FontWeight.w800)),
+        const SizedBox(height: 8),
+        const Text('Projects are stored on this device. Online invitations and live syncing are the next development step.'),
+        const SizedBox(height: 16),
+        FilledButton.icon(
+          onPressed: _createSharedProject,
+          icon: const Icon(Icons.add),
+          label: const Text('Create project'),
         ),
         const SizedBox(height: 16),
-        const Card(
-          elevation: 0,
-          child: Padding(
-            padding: EdgeInsets.all(20),
-            child: Column(
-              children: [
-                Icon(Icons.groups_outlined, size: 48),
+        if (_sharedProjects.isEmpty)
+          const Card(
+            elevation: 0,
+            child: Padding(
+              padding: EdgeInsets.all(24),
+              child: Column(children: [
+                Icon(Icons.folder_open_outlined, size: 44),
                 SizedBox(height: 12),
-                Text('Make plans together', style: TextStyle(fontSize: 18, fontWeight: FontWeight.w800)),
-                SizedBox(height: 8),
-                Text(
-                  'Shared lists and live collaboration are coming next. Your personal tasks already work offline on this device.',
-                  textAlign: TextAlign.center,
-                ),
-              ],
+                Text('No projects yet', style: TextStyle(fontWeight: FontWeight.w700)),
+                SizedBox(height: 6),
+                Text('Create your first project. It will be saved locally on this phone.',
+                    textAlign: TextAlign.center),
+              ]),
             ),
-          ),
-        ),
+          )
+        else
+          ..._sharedProjects.map((project) {
+            final id = project['id'] as int;
+            return Card(
+              elevation: 0,
+              child: ListTile(
+                leading: const CircleAvatar(child: Icon(Icons.folder_outlined)),
+                title: Text(project['name'] as String,
+                    style: const TextStyle(fontWeight: FontWeight.w700)),
+                subtitle: const Text('Saved on this device · Sharing not connected yet'),
+                trailing: IconButton(
+                  tooltip: 'Delete project',
+                  icon: const Icon(Icons.delete_outline),
+                  onPressed: () async {
+                    await _database.deleteSharedProject(id);
+                    await _loadSharedProjects();
+                  },
+                ),
+              ),
+            );
+          }),
       ],
     );
   }
