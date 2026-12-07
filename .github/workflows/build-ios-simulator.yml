@@ -1,7 +1,7 @@
-name: Build Planly for iOS (unsigned validation)
+name: Build Worklio for iOS (unsigned validation)
 
 concurrency:
-  group: planly-${{ github.workflow }}-${{ github.ref }}
+  group: worklio-${{ github.workflow }}-${{ github.ref }}
   cancel-in-progress: true
 
 on:
