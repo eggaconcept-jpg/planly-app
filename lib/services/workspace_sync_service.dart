@@ -17,6 +17,7 @@ class WorkspaceSyncService {
   String? _workspaceId;
   bool _sending = false;
   bool _sendPending = false;
+  bool _sentInitialMergeReply = false;
 
   bool get isConnected => _peer?.isConnectedToRoom ?? false;
 
@@ -31,6 +32,7 @@ class WorkspaceSyncService {
     }
     await disconnect();
     _workspaceId = workspaceId;
+    _sentInitialMergeReply = false;
     final peer = PlanlyPeerService(signalingBaseUrl: signalingUrl);
     _peer = peer;
 
@@ -40,6 +42,12 @@ class WorkspaceSyncService {
       if (snapshot['workspace_id'] != _workspaceId) return;
       try {
         await database.mergeWorkspaceSnapshot(snapshot);
+        // Return the merged state once so tasks already on the joining
+        // device are included in the common workspace as well.
+        if (!_sentInitialMergeReply) {
+          _sentInitialMergeReply = true;
+          unawaited(_broadcast(database));
+        }
       } catch (_) {
         // Ignore malformed or unrelated workspace packets.
       }
@@ -87,6 +95,7 @@ class WorkspaceSyncService {
     final peer = _peer;
     _peer = null;
     _workspaceId = null;
+    _sentInitialMergeReply = false;
     if (peer != null) await peer.dispose();
   }
 }
