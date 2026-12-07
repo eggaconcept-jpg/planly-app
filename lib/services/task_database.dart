@@ -24,6 +24,15 @@ class TaskDatabase {
 
   String _now() => DateTime.now().toUtc().toIso8601String();
 
+  bool _isRemoteNewer(String remote, String local) {
+    final remoteDate = DateTime.tryParse(remote);
+    final localDate = DateTime.tryParse(local);
+    if (remoteDate != null && localDate != null) {
+      return remoteDate.isAfter(localDate);
+    }
+    return remote.compareTo(local) > 0;
+  }
+
   Future<Database> get database async {
     if (_database != null) return _database!;
 
@@ -519,7 +528,7 @@ class TaskDatabase {
         } else {
           final localUpdated = local.first['updated_at'] as String? ?? '';
           final remoteUpdated = values['updated_at'] as String;
-          if (remoteUpdated.compareTo(localUpdated) > 0) {
+          if (_isRemoteNewer(remoteUpdated, localUpdated)) {
             await txn.update('tasks', values, where: 'task_uuid = ?', whereArgs: [uuid]);
           }
         }
