@@ -1,5 +1,5 @@
 # Politica de confidențialitate Worklio
-**Versiune de lucru 0.3 — proiect pentru verificare tehnică și juridică; nu publicați ca document final până la completarea elementelor marcate.**  
+**Versiune de lucru 0.4 — proiect pentru verificare tehnică și juridică; nu publicați ca document final până la completarea elementelor marcate.**  
 **Operator:** Toma Adina, persoană fizică. Adresa geografică de contact trebuie completată înainte de distribuția publică.  
 **Contact pentru confidențialitate:** adinatoma365@gmail.com  
 **Data intrării în vigoare:** [de completat la publicare]
