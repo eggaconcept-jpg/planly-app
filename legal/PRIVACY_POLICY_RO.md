@@ -1,7 +1,7 @@
 # Politica de confidențialitate Worklio
 **Versiune de lucru 0.2 — proiect pentru verificare tehnică și juridică; nu publicați ca document final până la completarea elementelor marcate.**  
 **Operator propus:** persoană fizică — identitatea completă legală și adresa geografică de contact trebuie completate înainte de distribuția publică.  
-**Contact pentru confidențialitate:** adinatina365@gmail.com  
+**Contact pentru confidențialitate:** adinatoma365@gmail.com  
 **Data intrării în vigoare:** [de completat la publicare]
 
 ## 1. Cine este operatorul
