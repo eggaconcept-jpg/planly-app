@@ -14,8 +14,11 @@ class TaskDatabase {
   static const _databaseName = 'planly.db';
   static const _databaseVersion = 9;
   final StreamController<void> _changes = StreamController<void>.broadcast();
+  final StreamController<void> _remoteChanges = StreamController<void>.broadcast();
   Stream<void> get changes => _changes.stream;
+  Stream<void> get remoteChanges => _remoteChanges.stream;
   void _notifyChanged() { if (!_changes.isClosed) _changes.add(null); }
+  void _notifyRemoteChanged() { if (!_remoteChanges.isClosed) _remoteChanges.add(null); }
   static const _uuid = Uuid();
   Database? _database;
 
@@ -53,6 +56,7 @@ class TaskDatabase {
         ''');
         await _createProjectTables(db);
         await _createSettingsTable(db);
+        await db.execute('CREATE UNIQUE INDEX IF NOT EXISTS idx_tasks_task_uuid ON tasks(task_uuid)');
       },
       onUpgrade: (db, oldVersion, newVersion) async {
         if (oldVersion < 2) {
@@ -525,6 +529,7 @@ class TaskDatabase {
     for (final project in projects) {
       await mergeProjectSnapshot(Map<String, dynamic>.from(project));
     }
+    _notifyRemoteChanged();
   }
 
   Future<int> mergeProjectSnapshot(Map<String, dynamic> snapshot) async {
