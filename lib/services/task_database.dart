@@ -391,6 +391,7 @@ class TaskDatabase {
   Future<void> _recordTaskActivity(String taskUuid, String actor, String action, [String? details]) async {
     final db = await database;
     await db.insert('task_activity', {
+      'item_uuid': _uuid.v4(),
       'task_uuid': taskUuid, 'actor': actor.trim().isEmpty ? 'You' : actor.trim(),
       'action': action, 'details': details, 'created_at': _now(),
     });
@@ -401,7 +402,7 @@ class TaskDatabase {
     final uuid = await _taskUuidForId(taskId);
     if (uuid == null) return [];
     final db = await database;
-    return db.query('task_subtasks', where: 'task_uuid = ?', whereArgs: [uuid], orderBy: 'position ASC, id ASC');
+    return db.query('task_subtasks', where: 'task_uuid = ? AND is_deleted = 0', whereArgs: [uuid], orderBy: 'position ASC, id ASC');
   }
 
   Future<int> addTaskSubtask(int taskId, String title) async {
@@ -411,7 +412,7 @@ class TaskDatabase {
     if (uuid == null) throw StateError('Task not found.');
     final db = await database;
     final count = Sqflite.firstIntValue(await db.rawQuery('SELECT COUNT(*) FROM task_subtasks WHERE task_uuid = ?', [uuid])) ?? 0;
-    final id = await db.insert('task_subtasks', {'task_uuid': uuid, 'title': clean, 'is_done': 0, 'position': count, 'created_at': _now(), 'updated_at': _now()});
+    final id = await db.insert('task_subtasks', {'item_uuid': _uuid.v4(), 'task_uuid': uuid, 'title': clean, 'is_done': 0, 'position': count, 'created_at': _now(), 'updated_at': _now()});
     await _recordTaskActivity(uuid, 'You', 'subtask_added', clean);
     return id;
   }
@@ -429,7 +430,7 @@ class TaskDatabase {
     final db = await database;
     final rows = await db.query('task_subtasks', columns: ['task_uuid', 'title'], where: 'id = ?', whereArgs: [subtaskId], limit: 1);
     if (rows.isEmpty) return;
-    await db.delete('task_subtasks', where: 'id = ?', whereArgs: [subtaskId]);
+    await db.update('task_subtasks', {'is_deleted': 1, 'updated_at': _now()}, where: 'id = ?', whereArgs: [subtaskId]);
     await _recordTaskActivity(rows.first['task_uuid'] as String, 'You', 'subtask_deleted', rows.first['title'] as String?);
   }
 
@@ -440,7 +441,7 @@ class TaskDatabase {
     if (uuid == null) throw StateError('Task not found.');
     final db = await database;
     final now = _now();
-    final id = await db.insert('task_comments', {'task_uuid': uuid, 'author': author.trim().isEmpty ? 'You' : author.trim(), 'body': clean, 'created_at': now, 'updated_at': now, 'is_deleted': 0});
+    final id = await db.insert('task_comments', {'item_uuid': _uuid.v4(), 'task_uuid': uuid, 'author': author.trim().isEmpty ? 'You' : author.trim(), 'body': clean, 'created_at': now, 'updated_at': now, 'is_deleted': 0});
     await _recordTaskActivity(uuid, author, 'comment_added');
     return id;
   }
@@ -464,7 +465,7 @@ class TaskDatabase {
     final uuid = await _taskUuidForId(taskId);
     if (uuid == null) throw StateError('Task not found.');
     final db = await database;
-    final id = await db.insert('task_attachments', {'task_uuid': uuid, 'file_path': filePath, 'file_name': fileName, 'mime_type': mimeType, 'file_size': fileSize, 'created_at': _now(), 'is_deleted': 0});
+    final id = await db.insert('task_attachments', {'item_uuid': _uuid.v4(), 'task_uuid': uuid, 'file_path': filePath, 'file_name': fileName, 'mime_type': mimeType, 'file_size': fileSize, 'created_at': _now(), 'is_deleted': 0});
     await _recordTaskActivity(uuid, 'You', 'attachment_added', fileName);
     return id;
   }
