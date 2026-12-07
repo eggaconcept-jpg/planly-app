@@ -1499,11 +1499,15 @@ class _SharedProjectPageState extends State<SharedProjectPage> {
   PlanlyPeerService? _peerService;
   StreamSubscription<Map<String, dynamic>>? _peerMessageSubscription;
   StreamSubscription<String>? _peerEventSubscription;
+  StreamSubscription<void>? _workspaceRemoteChanges;
   String _connectionStatus = 'Connecting to project...';
 
   @override
   void initState() {
     super.initState();
+    _workspaceRemoteChanges = widget.database.remoteChanges.listen((_) {
+      unawaited(_loadTasks());
+    });
     _initialize();
   }
 
@@ -1807,6 +1811,7 @@ class _SharedProjectPageState extends State<SharedProjectPage> {
 
   @override
   void dispose() {
+    _workspaceRemoteChanges?.cancel();
     _peerMessageSubscription?.cancel();
     _peerEventSubscription?.cancel();
     if (_peerService != null) unawaited(_peerService!.dispose());
