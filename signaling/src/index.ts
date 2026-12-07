@@ -2,18 +2,28 @@ export interface Env {
   ROOMS: DurableObjectNamespace;
 }
 
+const MAX_ROOM_PARTICIPANTS = 20;
+const MAX_SIGNAL_PACKET_BYTES = 32_000;
+const ROOM_CODE_PATTERN = /^[A-Za-z0-9_-]{20,80}$/;
+const PEER_ID_PATTERN = /^[A-Za-z0-9-]{16,64}$/;
+
 export default {
   async fetch(request: Request, env: Env): Promise<Response> {
     const url = new URL(request.url);
     if (url.pathname === "/health") {
-      return Response.json({ service: "planly-signaling", status: "ok", storesProjectData: false });
+      return Response.json({
+        service: "worklio-signaling",
+        status: "ok",
+        storesProjectData: false,
+        maxRoomParticipants: MAX_ROOM_PARTICIPANTS,
+      });
     }
     if (request.headers.get("Upgrade") !== "websocket") {
-      return new Response("Planly signaling endpoint. WebSocket upgrade required.", { status: 426 });
+      return new Response("Worklio signaling endpoint. WebSocket upgrade required.", { status: 426 });
     }
 
     const room = url.pathname.split("/").filter(Boolean).join("");
-    if (!/^[A-Za-z0-9_-]{20,80}$/.test(room)) {
+    if (!ROOM_CODE_PATTERN.test(room)) {
       return new Response("Invalid room code.", { status: 400 });
     }
 
@@ -29,6 +39,18 @@ export class Room {
     if (request.headers.get("Upgrade") !== "websocket") {
       return new Response("WebSocket required.", { status: 426 });
     }
+
+    // Durable Object requests are serialized, so admission and socket acceptance
+    // happen atomically for this room. Closed sockets are ignored.
+    const activeSockets = this.state.getWebSockets()
+      .filter((socket) => socket.readyState === WebSocket.OPEN);
+    if (activeSockets.length >= MAX_ROOM_PARTICIPANTS) {
+      return new Response("This Worklio team already has 20 connected participants.", {
+        status: 429,
+        headers: { "Retry-After": "30" },
+      });
+    }
+
     const pair = new WebSocketPair();
     const client = pair[0];
     const server = pair[1];
@@ -37,7 +59,7 @@ export class Room {
   }
 
   webSocketMessage(sender: WebSocket, message: string | ArrayBuffer): void {
-    if (typeof message !== "string" || message.length > 32_000) {
+    if (typeof message !== "string" || message.length > MAX_SIGNAL_PACKET_BYTES) {
       sender.close(1009, "Invalid or oversized signaling packet");
       return;
     }
@@ -51,28 +73,58 @@ export class Room {
     }
 
     const peers = this.state.getWebSockets();
-    if (packet.type === "hello" && typeof packet.from === "string") {
-      // Keep only a peer identifier as an ephemeral WebSocket attachment.
+    const senderAttachment = sender.deserializeAttachment() as { peerId?: string } | null;
+
+    if (packet.type === "hello") {
+      if (typeof packet.from !== "string" || !PEER_ID_PATTERN.test(packet.from)) {
+        sender.close(1008, "Invalid peer identifier");
+        return;
+      }
+      if (senderAttachment?.peerId && senderAttachment.peerId !== packet.from) {
+        sender.close(1008, "Peer identifier cannot be changed");
+        return;
+      }
       sender.serializeAttachment({ peerId: packet.from });
-      // Tell the joining device about currently connected peers so mesh setup
-      // also works when those peers joined before it.
+
+      // Tell the joining device about peers already connected to this room.
       for (const peer of peers) {
         if (peer === sender || peer.readyState !== WebSocket.OPEN) continue;
         const attachment = peer.deserializeAttachment() as { peerId?: string } | null;
         if (attachment?.peerId) {
-          sender.send(JSON.stringify({ type: "peer-present", from: attachment.peerId }));
+          try {
+            sender.send(JSON.stringify({ type: "peer-present", from: attachment.peerId }));
+          } catch {
+            try { peer.close(1011, "Relay error"); } catch {}
+          }
         }
+      }
+    } else {
+      const senderId = senderAttachment?.peerId;
+      if (!senderId || packet.from !== senderId) {
+        sender.close(1008, "Send hello before signaling");
+        return;
+      }
+      if (!["offer", "answer", "ice"].includes(String(packet.type))) {
+        sender.close(1008, "Unsupported signaling packet");
+        return;
+      }
+      if (typeof packet.to !== "string" || !PEER_ID_PATTERN.test(packet.to)) {
+        sender.close(1008, "A valid recipient is required");
+        return;
       }
     }
 
-    // Relay only transient signaling packets; never persist messages or project content.
+    // Forward only to the intended peer for SDP/ICE. Hello is broadcast so
+    // every current participant can establish its direct peer connection.
     for (const peer of peers) {
-      if (peer !== sender && peer.readyState === WebSocket.OPEN) {
-        try {
-          peer.send(message);
-        } catch {
-          try { peer.close(1011, "Relay error"); } catch {}
-        }
+      if (peer === sender || peer.readyState !== WebSocket.OPEN) continue;
+      const attachment = peer.deserializeAttachment() as { peerId?: string } | null;
+      const isHello = packet.type === "hello";
+      if (!isHello && attachment?.peerId !== packet.to) continue;
+      try {
+        peer.send(message);
+      } catch {
+        try { peer.close(1011, "Relay error"); } catch {}
       }
     }
   }
