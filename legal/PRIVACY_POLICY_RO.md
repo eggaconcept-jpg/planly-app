@@ -1,45 +1,74 @@
-# Politica de confidențialitate Planly
-**Versiune de lucru 0.1 – proiect pentru revizuire, nu document final.**
-**Operator propus:** Toma Adina, persoană fizică, România.  
-**Contact pentru protecția datelor:** adinatoma365@gmail.com  
-**Adresă poștală:** nu este publicată în această versiune; trebuie stabilită și inclusă înainte de lansarea comercială.  
-**Data intrării în vigoare:** se completează înainte de lansare.
+# Politica de confidențialitate Worklio
+**Versiune de lucru 0.2 — proiect pentru verificare tehnică și juridică; nu publicați ca document final până la completarea elementelor marcate.**  
+**Operator propus:** persoană fizică — identitatea completă legală și adresa geografică de contact trebuie completate înainte de distribuția publică.  
+**Contact pentru confidențialitate:** adinatina365@gmail.com  
+**Data intrării în vigoare:** [de completat la publicare]
 
-## 1. Despre această politică
-Această politică explică modul în care Planly intenționează să prelucreze datele utilizatorilor. Ea trebuie actualizată după inventarierea tuturor funcțiilor, serviciilor și furnizorilor folosiți efectiv.
+## 1. Cine este operatorul
+Operatorul este persoana fizică indicată mai sus. Înainte de publicare trebuie introduse numele legal complet și o adresă geografică la care operatorul poate fi contactat. Adresa de e-mail nu înlocuiește automat informațiile de identificare și contact cerute de legislația aplicabilă. Nu publicați această versiune cât timp câmpurile sunt incomplete.
 
-## 2. Categorii de date
-În funcție de funcțiile activate, Planly poate prelucra: adresa de e-mail și identificatorul contului; datele introduse în sarcini, calendare, liste și spații de colaborare; setări și preferințe; date tehnice și jurnale de securitate; date privind abonamentele și tranzacțiile, dacă plățile sunt activate; solicitări trimise echipei de suport.
-Nu introduceți în Planly date speciale (de exemplu date medicale, biometrice, despre sănătate, opinii politice sau religie) decât dacă o funcție dedicată este introdusă, evaluată și explicată separat.
+## 2. Despre Worklio
+Worklio este o aplicație gratuită de planificare a sarcinilor și colaborare în proiecte. Versiunea descrisă nu solicită crearea unui cont și nu solicită o adresă de e-mail pentru funcțiile de bază. Nu sunt configurate abonamente sau plăți în aplicație.
 
-## 3. Scopuri și temeiuri
-Datele de cont și conținutul introdus sunt prelucrate pentru crearea contului, autentificare, sincronizare, colaborare și furnizarea funcțiilor solicitate; temeiul poate fi executarea contractului (art. 6(1)(b) GDPR). Datele tehnice strict necesare securității și prevenirii abuzului pot fi prelucrate în baza interesului legitim, după evaluarea și documentarea acestuia (art. 6(1)(f)). Evidențele contabile și fiscale, dacă există plăți, se păstrează pentru îndeplinirea obligațiilor legale (art. 6(1)(c)). Comunicările de marketing se vor face numai cu un temei legal adecvat și, când este necesar, cu consimțământ separat, opțional și retragibil.
-Temeiurile de mai sus sunt propuneri și trebuie validate pentru fiecare flux real de date înainte de publicare.
+## 3. Ce date sunt prelucrate
+### Date păstrate pe dispozitiv
+Aplicația păstrează în baza de date locală, în funcție de utilizarea funcțiilor: proiecte, denumiri, sarcini, descrieri, date, categorii, priorități, recurențe, numele afișat al participanților și informații despre crearea/finalizarea sarcinilor. Setările aplicației și preferințele pot fi de asemenea păstrate local.
 
-## 4. Furnizori și destinatari
-Planly este în curs de integrare cu Supabase pentru autentificare și infrastructura de date. Înainte de lansare trebuie documentate entitățile contractante, rolurile (operator/împuternicit), locațiile de stocare, subcontractanții, măsurile de securitate și eventualele transferuri internaționale. Nu se va publica o listă definitivă de furnizori până când configurația reală nu este verificată.
+### Date transmise la partajarea proiectelor
+Pentru colaborare, aplicația folosește un cod/link de invitație și o conexiune WebSocket securizată prin TLS (WSS) la infrastructura Cloudflare Workers/Durable Objects. Codul aplicației transmite prin relay actualizări/snapshot-uri ale proiectului, inclusiv conținutul sarcinilor și identificatori tehnici ai participanților. Prin urmare, nu descriem această versiune ca fiind comunicare WebRTC sau criptare end-to-end: relay-ul procesează mesajele pentru a le retransmite, iar TLS protejează transportul între client și serviciu, nu demonstrează că furnizorul nu poate accesa conținutul în timpul procesării.
 
-## 5. Păstrarea datelor
-Datele se păstrează numai cât este necesar pentru scopurile declarate și pentru perioadele impuse de lege. Înainte de lansare trebuie stabilite perioade concrete pentru conturi inactive, conținutul utilizatorilor, jurnale tehnice, solicitări de suport, evidențe de acceptare și documente financiar-contabile.
+Furnizorul infrastructurii poate prelucra date tehnice precum adresa IP, informații despre conexiune, marcaje temporale, identificatorul/codul camerei și metadate de trafic. Configurația exactă a jurnalelor, retenției și accesului furnizorului trebuie verificată în setările și documentele Cloudflare înainte de publicare.
 
-## 6. Drepturile persoanelor
-În condițiile GDPR, utilizatorii pot solicita accesul, rectificarea, ștergerea, restricționarea prelucrării, portabilitatea și se pot opune prelucrărilor bazate pe interes legitim. Dacă prelucrarea se bazează pe consimțământ, acesta poate fi retras fără a afecta legalitatea prelucrării anterioare. Cererile se trimit la adinatoma365@gmail.com. Utilizatorii pot depune plângere la autoritatea de supraveghere competentă, în România ANSPDCP.
+### Publicitate
+Codul aplicației include Google Mobile Ads SDK și încarcă un banner publicitar pe Android. În funcție de configurarea SDK-ului, setările dispozitivului și opțiunile de consimțământ disponibile, Google și partenerii săi pot prelucra identificatori publicitari sau ai aplicației, adresa IP, informații despre dispozitiv, diagnosticare, interacțiuni cu reclamele și date necesare livrării/măsurării publicității. Detaliile și partenerii pot varia. Nu presupuneți că reclamele sunt nepersonalizate până când acest lucru nu este configurat și verificat.
 
-## 7. Securitate
-Sunt necesare măsuri tehnice și organizatorice adecvate, inclusiv controlul accesului, politici RLS verificate, protejarea secretelor, copii de siguranță, actualizări și proceduri pentru incidente. Aceste măsuri trebuie verificate înainte de lansare; simpla folosire a unui furnizor cloud nu garantează securitatea.
+**Important:** înainte de distribuția în SEE/UE trebuie implementat și testat fluxul Google UMP/consimțământ pentru publicitate, inclusiv posibilitatea de a modifica/retrage opțiunile acolo unde este necesar. O simplă bifă pentru Termeni nu reprezintă consimțământ pentru publicitate personalizată.
 
-## 8. Minori
-Vârsta minimă și regulile privind utilizarea de către minori trebuie stabilite în Termenii finali, în conformitate cu legislația aplicabilă și funcțiile aplicației.
+### Notificări
+Mementourile sunt programate local pe dispozitiv. Verificați permisiunile sistemului de operare; nu presupuneți că există un serviciu de notificări push sau un furnizor cloud de notificări.
 
-## 9. Modificări și contact
-Versiunea și data politicii vor fi actualizate la fiecare modificare relevantă. Pentru întrebări sau cereri: adinatoma365@gmail.com.
+## 4. Scopuri și temeiuri juridice
+- Furnizarea funcțiilor locale solicitate și păstrarea proiectelor/sarcinilor: executarea serviciului solicitat, art. 6 alin. (1) lit. b GDPR, în măsura în care este aplicabil.
+- Transmiterea actualizărilor pentru proiectele partajate: furnizarea funcției de colaborare solicitate; temeiul exact trebuie validat și explicat utilizatorilor participanți.
+- Securitatea, prevenirea abuzului și funcționarea tehnică: interes legitim, art. 6 alin. (1) lit. f GDPR, numai după documentarea testului de echilibru.
+- Publicitate și identificatori publicitari: temeiul și consimțământul necesar depind de tipul de publicitate, SDK și jurisdicție; nu activați publicitatea personalizată în SEE înainte de implementarea mecanismului legal de consimțământ.
+Aceste temeiuri sunt o propunere de lucru și trebuie confirmate pentru fiecare flux real.
 
-## 10. Elemente obligatorii de completat înainte de lansare
-- adresa poștală și identitatea juridică completă a operatorului;
-- descrierea exactă a tuturor datelor și funcțiilor active;
-- furnizorii, împuterniciții, subcontractanții și transferurile;
-- temeiurile juridice validate pentru fiecare scop;
-- termene concrete de păstrare și ștergere;
-- procedura efectivă pentru exercitarea drepturilor și ștergerea contului;
-- informații despre analytics, crash reports, notificări, cookies/SDK-uri și plăți, dacă sunt folosite;
-- verificarea juridică finală.
+## 5. Destinatari și furnizori
+- **Cloudflare:** infrastructura relay pentru proiecte partajate. Mesajele proiectelor sunt transmise prin serviciu pentru a fi retransmise participanților; verificați contractul, rolurile GDPR, regiunea, subprocessatorii, jurnalele și retenția.
+- **Google Mobile Ads / Google:** furnizarea bannerelor publicitare pe Android și funcțiile aferente SDK-ului. Consultați documentația Google aplicabilă și configurați corect consimțământul și declarațiile din Google Play.
+Nu declarăm că furnizorii nu primesc date despre conținut sau dispozitiv. Lista trebuie actualizată dacă se adaugă alți SDK-uri sau furnizori.
+
+## 6. Stocare și păstrare
+Datele proiectelor sunt păstrate local până la ștergerea lor de către utilizator sau ștergerea datelor/dezinstalarea aplicației. Participanții pot avea copii independente; ștergerea de pe un dispozitiv nu șterge copiile celorlalți.
+În timpul colaborării, conținutul este transmis prin relay. Durata în care Cloudflare păstrează mesaje sau jurnale tehnice trebuie confirmată din implementarea Worker/Durable Objects și setările contului; nu publicăm o perioadă exactă până la verificare. Datele SDK-ului publicitar sunt supuse setărilor și politicilor furnizorului.
+Nu există în versiunea descrisă un cont Worklio central care să permită ștergerea de la distanță a tuturor copiilor.
+
+## 7. Transferuri internaționale
+Furnizorii pot prelucra date în afara Spațiului Economic European. Înainte de lansare trebuie verificate locațiile efective, mecanismele de transfer aplicabile (de exemplu decizii de adecvare sau clauze contractuale standard) și informațiile actuale din documentele furnizorilor. Nu se presupune că toate datele rămân în România sau UE.
+
+## 8. Drepturile persoanelor vizate
+În condițiile și limitele GDPR, persoanele pot solicita acces, rectificare, ștergere, restricționare, portabilitate sau se pot opune prelucrărilor bazate pe interes legitim. Cererile se trimit la **adinatoma365@gmail.com**. Pentru a răspunde, operatorul poate solicita informații rezonabile pentru verificarea identității.
+Pentru datele locale, utilizatorul poate șterge proiectele sau datele aplicației de pe propriul dispozitiv. Pentru copiile păstrate de alți participanți, aceștia trebuie contactați; operatorul nu poate șterge automat datele de pe dispozitivele lor. Drepturile pot fi exercitate și prin plângere la ANSPDCP (www.dataprotection.ro) sau la autoritatea competentă.
+
+## 9. Linkuri de invitație și responsabilitatea utilizatorilor
+Linkul/codul de invitație funcționează ca o cheie de acces. Oricine îl primește îl poate folosi pentru a încerca să intre în proiect cât timp acesta este disponibil. Distribuiți-l numai persoanelor autorizate și evitați includerea datelor sensibile, a parolelor, informațiilor financiare sau a datelor speciale (de exemplu date privind sănătatea, religia sau opiniile politice).
+
+## 10. Minori
+Vârsta minimă și condițiile de utilizare de către minori trebuie stabilite înainte de publicare, ținând cont de publicul vizat, legislația română și regulile magazinelor de aplicații. Nu colectați date ale copiilor prin publicitate sau alte SDK-uri fără evaluarea și măsurile necesare.
+
+## 11. Securitate și incidente
+Sunt folosite măsuri tehnice precum stocarea locală și conexiuni WSS. Acestea nu elimină toate riscurile. Operatorul trebuie să documenteze accesul la conturile furnizorilor, gestionarea secretelor, actualizările, răspunsul la incidente și notificările GDPR, după caz.
+
+## 12. Modificări și contact
+Politica va fi actualizată când se modifică funcțiile, SDK-urile, furnizorii sau scopurile. Contact: **adinatoma365@gmail.com**.
+
+## 13. Verificări obligatorii înainte de publicare
+- completați numele legal complet, adresa geografică și data intrării în vigoare;
+- inspectați Worker/Durable Objects și confirmați exact ce mesaje sunt procesate, dacă există persistență, loguri și perioade de retenție;
+- verificați contractele Cloudflare și Google, rolurile GDPR, subprocessatorii și transferurile;
+- implementați și testați Google UMP/consimțământul publicitar pentru utilizatorii din SEE;
+- confirmați setările de reclame personalizate/nepersonalizate și actualizați declarațiile Google Play Data safety;
+- stabiliți vârsta minimă, retenția și procedura internă pentru cereri GDPR/incidente;
+- verificați notificările, permisiunile Android/iOS și orice SDK suplimentar;
+- obțineți o revizuire juridică înainte de distribuția publică.
