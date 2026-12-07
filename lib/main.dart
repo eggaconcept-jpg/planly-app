@@ -55,6 +55,8 @@ class WorklioLogoMark extends StatelessWidget {
   );
 }
 
+const String defaultWorklioRelayUrl = 'https://planly-signaling.eggastores.workers.dev';
+
 final GlobalKey<NavigatorState> planlyNavigatorKey = GlobalKey<NavigatorState>();
 Future<void> _openPlanlyInvite(Uri uri) async {
   if (!['planly', 'worklio'].contains(uri.scheme) || uri.host != 'join' || uri.pathSegments.isEmpty) return;
@@ -922,9 +924,10 @@ class _PlannerHomePageState extends State<PlannerHomePage> {
 
   Future<void> _shareCompletePlan() async {
     final relay = await _database.getSetting('signaling_url');
-    if (relay == null || relay.isEmpty) await _configureSignaling();
-    final configuredRelay = await _database.getSetting('signaling_url');
-    if (configuredRelay == null || configuredRelay.isEmpty) return;
+    if (relay == null || relay.isEmpty) {
+      await _database.saveSetting('signaling_url', defaultWorklioRelayUrl);
+    }
+    final configuredRelay = await _database.getSetting('signaling_url') ?? defaultWorklioRelayUrl;
 
     var projectId = int.tryParse(await _database.getSetting('complete_plan_project_id') ?? '');
     final projects = await _database.getSharedProjects();
@@ -951,7 +954,7 @@ class _PlannerHomePageState extends State<PlannerHomePage> {
   }
 
   Future<void> _configureSignaling() async {
-    final current = await _database.getSetting('signaling_url') ?? '';
+    final current = await _database.getSetting('signaling_url') ?? defaultWorklioRelayUrl;
     final controller = TextEditingController(text: current);
     final value = await showDialog<String>(
       context: context,
@@ -1266,7 +1269,10 @@ class _SharedProjectPageState extends State<SharedProjectPage> {
   }
 
   Future<void> _connectToProject() async {
-    final endpoint = await widget.database.getSetting('signaling_url');
+    final endpoint = await widget.database.getSetting('signaling_url') ?? defaultWorklioRelayUrl;
+    if (await widget.database.getSetting('signaling_url') == null) {
+      await widget.database.saveSetting('signaling_url', defaultWorklioRelayUrl);
+    }
     final shareId = await widget.database.getProjectShareId(widget.projectId);
     if (endpoint == null || endpoint.isEmpty || shareId == null) {
       if (mounted) setState(() => _connectionStatus = 'Set up the connection service to enable live sharing.');
@@ -1311,7 +1317,7 @@ class _SharedProjectPageState extends State<SharedProjectPage> {
   }
 
   Future<String?> _askForRelayAddress() async {
-    final current = await widget.database.getSetting('signaling_url') ?? '';
+    final current = await widget.database.getSetting('signaling_url') ?? defaultWorklioRelayUrl;
     final controller = TextEditingController(text: current);
     final value = await showDialog<String>(
       context: context,
@@ -1373,7 +1379,10 @@ class _SharedProjectPageState extends State<SharedProjectPage> {
     final shareId = await widget.database.getProjectShareId(widget.projectId);
     if (shareId == null) return;
     var relay = await widget.database.getSetting('signaling_url');
-    if (relay == null || relay.isEmpty) relay = await _askForRelayAddress();
+    if (relay == null || relay.isEmpty) {
+      relay = defaultWorklioRelayUrl;
+      await widget.database.saveSetting('signaling_url', relay);
+    }
     if (relay == null || relay.isEmpty || !mounted) return;
     final serviceAvailable = await _isSignalingServiceAvailable(relay);
     if (!serviceAvailable) {
