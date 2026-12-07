@@ -159,16 +159,24 @@ class TaskDatabase {
           await _createTaskExtrasTables(db);
         }
         if (oldVersion < 12) {
-          await db.execute('ALTER TABLE task_subtasks ADD COLUMN item_uuid TEXT');
-          await db.execute('ALTER TABLE task_subtasks ADD COLUMN is_deleted INTEGER NOT NULL DEFAULT 0');
-          await db.execute('ALTER TABLE task_comments ADD COLUMN item_uuid TEXT');
-          await db.execute('ALTER TABLE task_attachments ADD COLUMN item_uuid TEXT');
-          await db.execute('ALTER TABLE task_activity ADD COLUMN item_uuid TEXT');
-          for (final table in ['task_subtasks', 'task_comments', 'task_attachments', 'task_activity']) {
-            final rows = await db.query(table, columns: ['id', 'item_uuid']);
+          const columnsToAdd = {
+            'task_subtasks': {'item_uuid': 'TEXT', 'is_deleted': 'INTEGER NOT NULL DEFAULT 0'},
+            'task_comments': {'item_uuid': 'TEXT'},
+            'task_attachments': {'item_uuid': 'TEXT'},
+            'task_activity': {'item_uuid': 'TEXT'},
+          };
+          for (final entry in columnsToAdd.entries) {
+            final existingColumns = await db.rawQuery('PRAGMA table_info(${entry.key})');
+            final existingNames = existingColumns.map((column) => column['name'] as String).toSet();
+            for (final column in entry.value.entries) {
+              if (!existingNames.contains(column.key)) {
+                await db.execute('ALTER TABLE ${entry.key} ADD COLUMN ${column.key} ${column.value}');
+              }
+            }
+            final rows = await db.query(entry.key, columns: ['id', 'item_uuid']);
             for (final row in rows) {
               if (row['item_uuid'] == null) {
-                await db.update(table, {'item_uuid': _uuid.v4()}, where: 'id = ?', whereArgs: [row['id']]);
+                await db.update(entry.key, {'item_uuid': _uuid.v4()}, where: 'id = ?', whereArgs: [row['id']]);
               }
             }
           }
