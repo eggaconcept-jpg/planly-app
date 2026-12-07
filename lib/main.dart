@@ -126,8 +126,7 @@ Future<void> _openPlanlyInvite(Uri uri) async {
     }
   }
   if (uri.queryParameters['kind'] == 'workspace') {
-    await database.saveSetting('workspace_share_id', shareId);
-    await database.activateWorkspaceMembership();
+    await database.activateWorkspaceMembership(shareId);
     final endpoint = await database.getSetting('signaling_url') ?? defaultWorklioRelayUrl;
     try {
       await WorkspaceSyncService.instance.connect(
