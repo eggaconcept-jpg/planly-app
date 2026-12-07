@@ -17,6 +17,7 @@ import 'models/planly_task.dart';
 import 'services/task_database.dart';
 import 'services/notification_service.dart';
 import 'services/peer_service.dart';
+import 'services/workspace_sync_service.dart';
 import 'legal/legal_document_page.dart';
 
 final ValueNotifier<bool> _worklioAdsAllowed = ValueNotifier<bool>(false);
@@ -123,6 +124,20 @@ Future<void> _openPlanlyInvite(Uri uri) async {
     if (relayUri != null && relayUri.scheme == 'https' && relayUri.host.isNotEmpty) {
       await database.saveSetting('signaling_url', '${relayUri.scheme}://${relayUri.authority}');
     }
+  }
+  if (uri.queryParameters['kind'] == 'workspace') {
+    await database.saveSetting('workspace_share_id', shareId);
+    final endpoint = await database.getSetting('signaling_url') ?? defaultWorklioRelayUrl;
+    try {
+      await WorkspaceSyncService.instance.connect(
+        database: database,
+        signalingUrl: endpoint,
+        workspaceId: shareId,
+      );
+    } catch (error) {
+      debugPrint('Worklio workspace connection failed: $error');
+    }
+    return;
   }
   final projectName = uri.queryParameters['name'] ?? 'Shared project';
   final projectId = await database.getOrCreateSharedProject(shareId, name: projectName);
@@ -365,10 +380,20 @@ class _PlannerHomePageState extends State<PlannerHomePage> {
   int _selectedTab = 0;
   DateTime _visibleMonth = DateUtils.dateOnly(DateTime.now());
   DateTime _selectedDate = DateUtils.dateOnly(DateTime.now());
+  StreamSubscription<void>? _databaseChanges;
+  StreamSubscription<void>? _remoteDatabaseChanges;
 
   @override
   void initState() {
     super.initState();
+    _databaseChanges = _database.changes.listen((_) {
+      unawaited(_loadTasks());
+      unawaited(_loadSharedProjects());
+    });
+    _remoteDatabaseChanges = _database.remoteChanges.listen((_) {
+      unawaited(_loadTasks());
+      unawaited(_loadSharedProjects());
+    });
     _initializeNotifications();
     _loadTasks();
     _loadSharedProjects();
@@ -1072,33 +1097,39 @@ class _PlannerHomePageState extends State<PlannerHomePage> {
   }
 
   Future<void> _shareCompletePlan() async {
-    final relay = await _database.getSetting('signaling_url');
+    var relay = await _database.getSetting('signaling_url');
     if (relay == null || relay.isEmpty) {
-      await _database.saveSetting('signaling_url', defaultWorklioRelayUrl);
+      relay = defaultWorklioRelayUrl;
+      await _database.saveSetting('signaling_url', relay);
     }
-
-    var projectId = int.tryParse(await _database.getSetting('complete_plan_project_id') ?? '');
-    final projects = await _database.getSharedProjects();
-    final createNewPlan = projectId == null ||
-        !projects.any((project) => project['id'] == projectId);
-    if (createNewPlan) {
-      projectId = await _database.addSharedProject('My complete plan');
-      await _database.saveSetting('complete_plan_project_id', projectId.toString());
-      final participantName = await _database.getParticipantName() ?? 'Plan owner';
-      await _database.replaceProjectTasksFromPlan(projectId, _tasks, participantName);
-    }
-    await _loadSharedProjects();
-    if (!mounted) return;
-    Navigator.of(context).push(MaterialPageRoute(
-      builder: (_) => SharedProjectPage(
+    final workspaceId = await _database.getOrCreateWorkspaceShareId();
+    try {
+      await WorkspaceSyncService.instance.connect(
         database: _database,
-        projectId: projectId!,
-        projectName: 'My complete plan',
-      ),
-    ));
-    ScaffoldMessenger.of(context).showSnackBar(
-      const SnackBar(content: Text('Your complete plan is ready. Invite others from the share icon. The shared copy is independent of your personal task list.')),
-    );
+        signalingUrl: relay,
+        workspaceId: workspaceId,
+      );
+      if (!mounted) return;
+      final link = Uri(
+        scheme: 'worklio',
+        host: 'join',
+        pathSegments: [workspaceId],
+        queryParameters: {'kind': 'workspace', 'relay': relay},
+      );
+      await SharePlus.instance.share(
+        ShareParams(text: 'Join my complete Worklio workspace: $link'),
+      );
+      if (mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          const SnackBar(content: Text('Whole-workspace sharing is active. Keep an internet connection while collaborating.')),
+        );
+      }
+    } catch (error) {
+      if (!mounted) return;
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(content: Text('Could not start workspace sharing: $error')),
+      );
+    }
   }
 
   Future<void> _showLanguagePicker() async {
@@ -1266,6 +1297,13 @@ class _PlannerHomePageState extends State<PlannerHomePage> {
           }),
       ],
     );
+  }
+
+  @override
+  void dispose() {
+    _databaseChanges?.cancel();
+    _remoteDatabaseChanges?.cancel();
+    super.dispose();
   }
 
   @override
