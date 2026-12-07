@@ -150,7 +150,9 @@ class TaskDatabase {
         }
         if (oldVersion < 10) {
           await db.execute('ALTER TABLE tasks ADD COLUMN is_shared INTEGER NOT NULL DEFAULT 0');
-          await db.execute('ALTER TABLE shared_projects ADD COLUMN is_workspace_shared INTEGER NOT NULL DEFAULT 0');
+          if (oldVersion >= 3) {
+            await db.execute('ALTER TABLE shared_projects ADD COLUMN is_workspace_shared INTEGER NOT NULL DEFAULT 0');
+          }
         }
       },
     );
