@@ -8,6 +8,7 @@ class PlanlyTask {
     required this.createdAt,
     this.dueAt,
     this.dueDates = const [],
+    this.completedDates = const [],
     this.reminderAt,
     this.assignedTo,
   });
@@ -18,6 +19,7 @@ class PlanlyTask {
   final DateTime createdAt;
   final DateTime? dueAt;
   final List<DateTime> dueDates;
+  final List<DateTime> completedDates;
   final DateTime? reminderAt;
   final String? assignedTo;
 
@@ -26,6 +28,9 @@ class PlanlyTask {
     return dueAt == null ? const [] : [dueAt!];
   }
 
+  bool isScheduledDateDone(DateTime date) =>
+      completedDates.any((item) => item.year == date.year && item.month == date.month && item.day == date.day);
+
   PlanlyTask copyWith({
     int? id,
     String? title,
@@ -33,6 +38,7 @@ class PlanlyTask {
     DateTime? createdAt,
     DateTime? dueAt,
     List<DateTime>? dueDates,
+    List<DateTime>? completedDates,
     DateTime? reminderAt,
     String? assignedTo,
     bool clearDueAt = false,
@@ -46,6 +52,7 @@ class PlanlyTask {
       createdAt: createdAt ?? this.createdAt,
       dueAt: clearDueAt ? null : (dueAt ?? this.dueAt),
       dueDates: dueDates ?? this.dueDates,
+      completedDates: completedDates ?? this.completedDates,
       reminderAt: clearReminderAt ? null : (reminderAt ?? this.reminderAt),
       assignedTo: clearAssignedTo ? null : (assignedTo ?? this.assignedTo),
     );
@@ -58,6 +65,7 @@ class PlanlyTask {
         'created_at': createdAt.toIso8601String(),
         'due_at': (dueDates.isNotEmpty ? dueDates.first : dueAt)?.toIso8601String(),
         'due_dates': jsonEncode(scheduledDates.map((date) => date.toIso8601String()).toList()),
+        'completed_dates': jsonEncode(completedDates.map((date) => date.toIso8601String()).toList()),
         'reminder_at': reminderAt?.toIso8601String(),
         'assigned_to': assignedTo,
       };
@@ -73,6 +81,16 @@ class PlanlyTask {
     }
     final legacyDueAt = map['due_at'] == null ? null : DateTime.parse(map['due_at'] as String);
     if (parsedDates.isEmpty && legacyDueAt != null) parsedDates.add(legacyDueAt);
+    final parsedCompletedDates = <DateTime>[];
+    final rawCompletedDates = map['completed_dates'] as String?;
+    if (rawCompletedDates != null && rawCompletedDates.isNotEmpty) {
+      try {
+        parsedCompletedDates.addAll((jsonDecode(rawCompletedDates) as List).whereType<String>().map(DateTime.parse));
+      } catch (_) {}
+    }
+    if (parsedCompletedDates.isEmpty && (map['is_done'] as int? ?? 0) == 1) {
+      parsedCompletedDates.addAll(parsedDates);
+    }
     return PlanlyTask(
       id: map['id'] as int,
       title: map['title'] as String,
@@ -80,6 +98,7 @@ class PlanlyTask {
       createdAt: DateTime.parse(map['created_at'] as String),
       dueAt: legacyDueAt ?? (parsedDates.isEmpty ? null : parsedDates.first),
       dueDates: parsedDates,
+      completedDates: parsedCompletedDates,
       reminderAt: map['reminder_at'] == null ? null : DateTime.parse(map['reminder_at'] as String),
       assignedTo: map['assigned_to'] as String?,
     );
