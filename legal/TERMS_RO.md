@@ -1,5 +1,5 @@
 # Termeni și condiții Worklio
-**Versiune de lucru 0.2 — proiect pentru verificare juridică; nu publicați până la completarea identității și adresei operatorului.**  
+**Versiune de lucru 0.3 — proiect pentru verificare juridică; nu publicați până la completarea identității și adresei operatorului.**  
 **Furnizor:** Toma Adina, persoană fizică. Adresa geografică de contact trebuie completată înainte de publicare.  
 **Contact:** adinatina365@gmail.com  
 **Data intrării în vigoare:** [de completat]
@@ -43,4 +43,4 @@ Pentru întrebări, solicitări sau reclamații: **adinatoma365@gmail.com**. Dre
 Termenii pot fi actualizați când aplicația sau legea se schimbă. Modificările semnificative trebuie comunicate într-un mod adecvat și, când este necesar, trebuie solicitată o nouă acceptare.
 
 ## 13. Elemente de completat înainte de publicare
-Numele legal complet și adresa geografică a furnizorului; data intrării în vigoare; vârsta minimă; procedura pentru reclamații; verificarea tehnică a relay-ului; mecanismul de consimțământ publicitar Google UMP; verificarea declarațiilor Google Play; revizuire juridică finală.
+Numele legal complet și adresa geografică a furnizorului; data intrării în vigoare; vârsta minimă; procedura pentru reclamații; verificarea tehnică a relay-ului; configurarea și testarea mesajului Google UMP în AdMob; verificarea declarațiilor Google Play; revizuire juridică finală.
