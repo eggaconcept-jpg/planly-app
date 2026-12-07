@@ -31,6 +31,7 @@ void main() {
       final day8 = DateTime.utc(2026, 12, 8);
       final day9 = DateTime.utc(2026, 12, 9);
       final task = PlanlyTask(
+        id: 8,
         title: 'Prepare weekly plan',
         createdAt: DateTime.utc(2026, 12, 6),
         dueDates: [day7, day8, day9],
