@@ -492,7 +492,18 @@ class TaskDatabase {
     _notifyChanged();
   }
 
-  Future<void> activateWorkspaceMembership() async {
+  Future<void> activateWorkspaceMembership(String workspaceId) async {
+    final previousWorkspaceId = await getSetting('workspace_share_id');
+    if (previousWorkspaceId != null &&
+        previousWorkspaceId.isNotEmpty &&
+        previousWorkspaceId != workspaceId) {
+      final db = await database;
+      await db.transaction((txn) async {
+        await txn.update('tasks', {'is_shared': 0});
+        await txn.update('shared_projects', {'is_workspace_shared': 0});
+      });
+    }
+    await saveSetting('workspace_share_id', workspaceId);
     await saveSetting('workspace_share_active', '1');
   }
 
