@@ -1,5 +1,5 @@
 # Termeni și condiții Worklio
-**Versiune de lucru 0.3 — proiect pentru verificare juridică; nu publicați până la completarea identității și adresei operatorului.**  
+**Versiune de lucru 0.4 — proiect pentru verificare juridică; nu publicați până la completarea identității și adresei operatorului.**  
 **Furnizor:** Toma Adina, persoană fizică. Adresa geografică de contact trebuie completată înainte de publicare.  
 **Contact:** adinatina365@gmail.com  
 **Data intrării în vigoare:** [de completat]
