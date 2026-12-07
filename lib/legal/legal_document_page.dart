@@ -10,7 +10,7 @@ class LegalDocumentPage extends StatelessWidget {
 
   static const _privacyRo = '''
 POLITICA DE CONFIDENȚIALITATE WORKLIO
-Versiunea 0.3 – proiect de informare; verificați elementele marcate înainte de publicare.
+Versiunea 0.4 – proiect de informare; verificați elementele marcate înainte de publicare.
 
 1. Operator și contact
 Operatorul este o persoană fizică. Numele legal complet și adresa geografică de contact trebuie completate înainte de distribuția publică. Contact confidențialitate: $_email. Data intrării în vigoare: de completat.
@@ -50,7 +50,7 @@ Adăugați adresa geografică și data; verificați Worker-ul, logurile și rete
 
   static const _privacyEn = '''
 WORKLIO PRIVACY POLICY
-Version 0.3 – transparency draft; verify the marked items before publication.
+Version 0.4 – transparency draft; verify the marked items before publication.
 
 1. Controller and contact
 Controller: Toma Adina, an individual. The geographic contact address must be completed before public distribution. Privacy contact: $_email. Effective date: to be completed.
@@ -90,7 +90,7 @@ Add the geographic address and effective date; verify the Worker, Cloudflare log
 
   static const _termsRo = '''
 TERMENI ȘI CONDIȚII WORKLIO
-Versiunea 0.3 – proiect pentru verificare juridică.
+Versiunea 0.4 – proiect pentru verificare juridică.
 
 Furnizor: Toma Adina, persoană fizică; adresa geografică trebuie completată înainte de distribuția publică.
 Contact: $_email
@@ -132,7 +132,7 @@ Completați numele legal complet, adresa geografică, data și vârsta minimă; 
 
   static const _termsEn = '''
 WORKLIO TERMS AND CONDITIONS
-Version 0.3 – legal review draft.
+Version 0.4 – legal review draft.
 
 Provider: Toma Adina, an individual; the geographic address must be completed before public distribution.
 Contact: $_email
