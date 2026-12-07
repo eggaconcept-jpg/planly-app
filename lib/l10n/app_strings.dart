@@ -68,7 +68,119 @@ class AppStrings {
     },
   };
 
-  String t(String key) => _values[locale.languageCode]?[key] ?? _values['en']![key] ?? key;
+  static const _extraValues = <String, Map<String, String>>{
+    'en': {
+      'tasks':'Tasks','calendar':'Calendar','shared':'Shared','your_day':'YOUR DAY, IN CONTROL',
+      'make_room':'Make room for\\nwhat matters.','your_progress':'YOUR PROGRESS',
+      'tasks_completed':'{done} of {total} tasks completed','add_task':'Add task',
+      'no_tasks_today':'No tasks scheduled for this day.','together':'TOGETHER IS BETTER',
+      'shared_projects':'Shared workspace','workspace_description':'Share your tasks and projects with your team using one invitation link.',
+      'connection_settings':'Connection settings','share_workspace':'Share entire workspace',
+      'create_project':'Create separate project','no_projects':'No projects yet',
+      'create_first_project':'Create your first project. It will be saved locally on this phone.',
+      'open_project':'Open project · Invite participants','delete_project':'Delete project',
+      'new_shared_project':'New shared project','project_name':'Project name',
+      'create':'Create','cancel':'Cancel','save':'Save','language':'Language',
+    },
+    'ro': {
+      'tasks':'Sarcini','calendar':'Calendar','shared':'Partajare','your_day':'ZIUA TA, SUB CONTROL',
+      'make_room':'Fă loc pentru\\nceea ce contează.','your_progress':'PROGRESUL TĂU',
+      'tasks_completed':'{done} din {total} sarcini finalizate','add_task':'Adaugă sarcină',
+      'no_tasks_today':'Nu există sarcini programate pentru această zi.','together':'ÎMPREUNĂ REUȘIM',
+      'shared_projects':'Spațiu de lucru partajat','workspace_description':'Partajează sarcinile și proiectele cu echipa printr-un singur link de invitație.',
+      'connection_settings':'Setări conexiune','share_workspace':'Partajează întregul spațiu de lucru',
+      'create_project':'Creează proiect separat','no_projects':'Nu există proiecte încă',
+      'create_first_project':'Creează primul proiect. Acesta va fi salvat local pe telefon.',
+      'open_project':'Deschide proiectul · Invită participanți','delete_project':'Șterge proiectul',
+      'new_shared_project':'Proiect partajat nou','project_name':'Numele proiectului',
+      'create':'Creează','cancel':'Anulează','save':'Salvează','language':'Limba',
+    },
+    'es': {
+      'tasks':'Tareas','calendar':'Calendario','shared':'Compartido','your_day':'TU DÍA, BAJO CONTROL',
+      'make_room':'Haz espacio para\\nlo que importa.','your_progress':'TU PROGRESO',
+      'tasks_completed':'{done} de {total} tareas completadas','add_task':'Añadir tarea',
+      'no_tasks_today':'No hay tareas programadas para este día.','together':'MEJOR JUNTOS',
+      'shared_projects':'Espacio de trabajo compartido','workspace_description':'Comparte tareas y proyectos con tu equipo mediante un único enlace.',
+      'connection_settings':'Ajustes de conexión','share_workspace':'Compartir todo el espacio de trabajo',
+      'create_project':'Crear proyecto independiente','no_projects':'Todavía no hay proyectos',
+      'create_first_project':'Crea tu primer proyecto. Se guardará localmente en este teléfono.',
+      'open_project':'Abrir proyecto · Invitar participantes','delete_project':'Eliminar proyecto',
+      'new_shared_project':'Nuevo proyecto compartido','project_name':'Nombre del proyecto',
+      'create':'Crear','cancel':'Cancelar','save':'Guardar','language':'Idioma',
+    },
+    'de': {
+      'tasks':'Aufgaben','calendar':'Kalender','shared':'Geteilt','your_day':'DEIN TAG, IM GRIFF',
+      'make_room':'Schaffe Platz für\\nwas wichtig ist.','your_progress':'DEIN FORTSCHRITT',
+      'tasks_completed':'{done} von {total} Aufgaben erledigt','add_task':'Aufgabe hinzufügen',
+      'no_tasks_today':'Für diesen Tag sind keine Aufgaben geplant.','together':'GEMEINSAM BESSER',
+      'shared_projects':'Geteilter Arbeitsbereich','workspace_description':'Teile Aufgaben und Projekte über einen einzigen Einladungslink mit deinem Team.',
+      'connection_settings':'Verbindungseinstellungen','share_workspace':'Gesamten Arbeitsbereich teilen',
+      'create_project':'Separates Projekt erstellen','no_projects':'Noch keine Projekte',
+      'create_first_project':'Erstelle dein erstes Projekt. Es wird lokal auf diesem Telefon gespeichert.',
+      'open_project':'Projekt öffnen · Teilnehmer einladen','delete_project':'Projekt löschen',
+      'new_shared_project':'Neues gemeinsames Projekt','project_name':'Projektname',
+      'create':'Erstellen','cancel':'Abbrechen','save':'Speichern','language':'Sprache',
+    },
+    'fr': {
+      'tasks':'Tâches','calendar':'Calendrier','shared':'Partagé','your_day':'VOTRE JOURNÉE, EN MAIN',
+      'make_room':'Faites de la place pour\\nce qui compte.','your_progress':'VOTRE PROGRESSION',
+      'tasks_completed':'{done} tâches terminées sur {total}','add_task':'Ajouter une tâche',
+      'no_tasks_today':'Aucune tâche prévue pour cette journée.','together':'ENSEMBLE, C’EST MIEUX',
+      'shared_projects':'Espace de travail partagé','workspace_description':'Partagez les tâches et les projets avec votre équipe via un seul lien.',
+      'connection_settings':'Paramètres de connexion','share_workspace':'Partager tout l’espace de travail',
+      'create_project':'Créer un projet séparé','no_projects':'Aucun projet pour le moment',
+      'create_first_project':'Créez votre premier projet. Il sera enregistré localement sur ce téléphone.',
+      'open_project':'Ouvrir le projet · Inviter des participants','delete_project':'Supprimer le projet',
+      'new_shared_project':'Nouveau projet partagé','project_name':'Nom du projet',
+      'create':'Créer','cancel':'Annuler','save':'Enregistrer','language':'Langue',
+    },
+    'it': {
+      'tasks':'Attività','calendar':'Calendario','shared':'Condiviso','your_day':'LA TUA GIORNATA, SOTTO CONTROLLO',
+      'make_room':'Fai spazio a\\nciò che conta.','your_progress':'I TUOI PROGRESSI',
+      'tasks_completed':'{done} attività completate su {total}','add_task':'Aggiungi attività',
+      'no_tasks_today':'Nessuna attività programmata per questo giorno.','together':'INSIEME È MEGLIO',
+      'shared_projects':'Spazio di lavoro condiviso','workspace_description':'Condividi attività e progetti con il team tramite un unico link.',
+      'connection_settings':'Impostazioni connessione','share_workspace':'Condividi tutto lo spazio di lavoro',
+      'create_project':'Crea progetto separato','no_projects':'Nessun progetto ancora',
+      'create_first_project':'Crea il tuo primo progetto. Sarà salvato localmente su questo telefono.',
+      'open_project':'Apri progetto · Invita partecipanti','delete_project':'Elimina progetto',
+      'new_shared_project':'Nuovo progetto condiviso','project_name':'Nome del progetto',
+      'create':'Crea','cancel':'Annulla','save':'Salva','language':'Lingua',
+    },
+    'tr': {
+      'tasks':'Görevler','calendar':'Takvim','shared':'Paylaşılan','your_day':'GÜNÜNÜ KONTROL ET',
+      'make_room':'Önemli olanlara\\nyer aç.','your_progress':'İLERLEMEN',
+      'tasks_completed':'{total} görevden {done} tanesi tamamlandı','add_task':'Görev ekle',
+      'no_tasks_today':'Bu gün için planlanmış görev yok.','together':'BİRLİKTE DAHA İYİ',
+      'shared_projects':'Paylaşılan çalışma alanı','workspace_description':'Görevleri ve projeleri tek bir davet bağlantısıyla ekibinle paylaş.',
+      'connection_settings':'Bağlantı ayarları','share_workspace':'Tüm çalışma alanını paylaş',
+      'create_project':'Ayrı proje oluştur','no_projects':'Henüz proje yok',
+      'create_first_project':'İlk projenizi oluşturun. Bu telefona yerel olarak kaydedilir.',
+      'open_project':'Projeyi aç · Katılımcıları davet et','delete_project':'Projeyi sil',
+      'new_shared_project':'Yeni paylaşılan proje','project_name':'Proje adı',
+      'create':'Oluştur','cancel':'İptal','save':'Kaydet','language':'Dil',
+    },
+    'pt': {
+      'tasks':'Tarefas','calendar':'Calendário','shared':'Partilhado','your_day':'O SEU DIA, SOB CONTROLO',
+      'make_room':'Abra espaço para\\no que importa.','your_progress':'O SEU PROGRESSO',
+      'tasks_completed':'{done} de {total} tarefas concluídas','add_task':'Adicionar tarefa',
+      'no_tasks_today':'Não há tarefas agendadas para este dia.','together':'JUNTOS É MELHOR',
+      'shared_projects':'Espaço de trabalho partilhado','workspace_description':'Partilhe tarefas e projetos com a equipa através de um único link.',
+      'connection_settings':'Definições de ligação','share_workspace':'Partilhar todo o espaço de trabalho',
+      'create_project':'Criar projeto separado','no_projects':'Ainda não há projetos',
+      'create_first_project':'Crie o seu primeiro projeto. Será guardado localmente neste telemóvel.',
+      'open_project':'Abrir projeto · Convidar participantes','delete_project':'Eliminar projeto',
+      'new_shared_project':'Novo projeto partilhado','project_name':'Nome do projeto',
+      'create':'Criar','cancel':'Cancelar','save':'Guardar','language':'Idioma',
+    },
+  };
+
+  String t(String key) =>
+      _values[locale.languageCode]?[key] ??
+      _extraValues[locale.languageCode]?[key] ??
+      _values['en']![key] ??
+      _extraValues['en']?[key] ??
+      key;
 }
 
 class PlanlyStringsDelegate extends LocalizationsDelegate<AppStrings> {
