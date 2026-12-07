@@ -12,7 +12,7 @@ class TaskDatabase {
 
   static final TaskDatabase instance = TaskDatabase._();
   static const _databaseName = 'planly.db';
-  static const _databaseVersion = 11;
+  static const _databaseVersion = 12;
   final StreamController<void> _changes = StreamController<void>.broadcast();
   final StreamController<void> _remoteChanges = StreamController<void>.broadcast();
   Stream<void> get changes => _changes.stream;
@@ -158,6 +158,25 @@ class TaskDatabase {
         if (oldVersion < 11) {
           await _createTaskExtrasTables(db);
         }
+        if (oldVersion < 12) {
+          await db.execute('ALTER TABLE task_subtasks ADD COLUMN item_uuid TEXT');
+          await db.execute('ALTER TABLE task_subtasks ADD COLUMN is_deleted INTEGER NOT NULL DEFAULT 0');
+          await db.execute('ALTER TABLE task_comments ADD COLUMN item_uuid TEXT');
+          await db.execute('ALTER TABLE task_attachments ADD COLUMN item_uuid TEXT');
+          await db.execute('ALTER TABLE task_activity ADD COLUMN item_uuid TEXT');
+          for (final table in ['task_subtasks', 'task_comments', 'task_attachments', 'task_activity']) {
+            final rows = await db.query(table, columns: ['id', 'item_uuid']);
+            for (final row in rows) {
+              if (row['item_uuid'] == null) {
+                await db.update(table, {'item_uuid': _uuid.v4()}, where: 'id = ?', whereArgs: [row['id']]);
+              }
+            }
+          }
+          await db.execute('CREATE UNIQUE INDEX IF NOT EXISTS idx_task_subtasks_item_uuid ON task_subtasks(item_uuid)');
+          await db.execute('CREATE UNIQUE INDEX IF NOT EXISTS idx_task_comments_item_uuid ON task_comments(item_uuid)');
+          await db.execute('CREATE UNIQUE INDEX IF NOT EXISTS idx_task_attachments_item_uuid ON task_attachments(item_uuid)');
+          await db.execute('CREATE UNIQUE INDEX IF NOT EXISTS idx_task_activity_item_uuid ON task_activity(item_uuid)');
+        }
       },
     );
     return _database!;
@@ -207,18 +226,22 @@ class TaskDatabase {
     await db.execute('''
       CREATE TABLE IF NOT EXISTS task_subtasks (
         id INTEGER PRIMARY KEY AUTOINCREMENT,
+        item_uuid TEXT,
         task_uuid TEXT NOT NULL,
         title TEXT NOT NULL,
         is_done INTEGER NOT NULL DEFAULT 0,
         position INTEGER NOT NULL DEFAULT 0,
         created_at TEXT NOT NULL,
-        updated_at TEXT NOT NULL
+        updated_at TEXT NOT NULL,
+        is_deleted INTEGER NOT NULL DEFAULT 0
       )
     ''');
     await db.execute('CREATE INDEX IF NOT EXISTS idx_task_subtasks_task ON task_subtasks(task_uuid)');
+    await db.execute('CREATE UNIQUE INDEX IF NOT EXISTS idx_task_subtasks_item_uuid ON task_subtasks(item_uuid)');
     await db.execute('''
       CREATE TABLE IF NOT EXISTS task_comments (
         id INTEGER PRIMARY KEY AUTOINCREMENT,
+        item_uuid TEXT,
         task_uuid TEXT NOT NULL,
         author TEXT NOT NULL,
         body TEXT NOT NULL,
@@ -228,9 +251,11 @@ class TaskDatabase {
       )
     ''');
     await db.execute('CREATE INDEX IF NOT EXISTS idx_task_comments_task ON task_comments(task_uuid, created_at)');
+    await db.execute('CREATE UNIQUE INDEX IF NOT EXISTS idx_task_comments_item_uuid ON task_comments(item_uuid)');
     await db.execute('''
       CREATE TABLE IF NOT EXISTS task_attachments (
         id INTEGER PRIMARY KEY AUTOINCREMENT,
+        item_uuid TEXT,
         task_uuid TEXT NOT NULL,
         file_path TEXT NOT NULL,
         file_name TEXT NOT NULL,
@@ -241,9 +266,11 @@ class TaskDatabase {
       )
     ''');
     await db.execute('CREATE INDEX IF NOT EXISTS idx_task_attachments_task ON task_attachments(task_uuid)');
+    await db.execute('CREATE UNIQUE INDEX IF NOT EXISTS idx_task_attachments_item_uuid ON task_attachments(item_uuid)');
     await db.execute('''
       CREATE TABLE IF NOT EXISTS task_activity (
         id INTEGER PRIMARY KEY AUTOINCREMENT,
+        item_uuid TEXT,
         task_uuid TEXT NOT NULL,
         actor TEXT NOT NULL,
         action TEXT NOT NULL,
@@ -252,6 +279,7 @@ class TaskDatabase {
       )
     ''');
     await db.execute('CREATE INDEX IF NOT EXISTS idx_task_activity_task ON task_activity(task_uuid, created_at DESC)');
+    await db.execute('CREATE UNIQUE INDEX IF NOT EXISTS idx_task_activity_item_uuid ON task_activity(item_uuid)');
   }
 
   Future<void> _createSettingsTable(DatabaseExecutor db) async {
