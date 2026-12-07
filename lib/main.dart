@@ -1222,15 +1222,15 @@ class _PlannerHomePageState extends State<PlannerHomePage> {
         ),
         const SizedBox(height: 16),
         if (_sharedProjects.isEmpty)
-          const Card(
+          Card(
             elevation: 0,
             child: Padding(
-              padding: EdgeInsets.all(24),
+              padding: const EdgeInsets.all(24),
               child: Column(children: [
-                Icon(Icons.folder_open_outlined, size: 44),
-                SizedBox(height: 12),
-                Text(AppStrings.of(context).t('no_projects'), style: TextStyle(fontWeight: FontWeight.w700)),
-                SizedBox(height: 6),
+                const Icon(Icons.folder_open_outlined, size: 44),
+                const SizedBox(height: 12),
+                Text(AppStrings.of(context).t('no_projects'), style: const TextStyle(fontWeight: FontWeight.w700)),
+                const SizedBox(height: 6),
                 Text(AppStrings.of(context).t('create_first_project'),
                     textAlign: TextAlign.center),
               ]),
@@ -1328,10 +1328,10 @@ class _PlannerHomePageState extends State<PlannerHomePage> {
           NavigationBar(
             selectedIndex: _selectedTab,
             onDestinationSelected: (index) => setState(() => _selectedTab = index),
-            destinations: const [
-              NavigationDestination(icon: Icon(Icons.check_circle_outline), label: AppStrings.of(context).t('tasks')),
-              NavigationDestination(icon: Icon(Icons.calendar_month_outlined), label: AppStrings.of(context).t('calendar')),
-              NavigationDestination(icon: Icon(Icons.people_outline), label: AppStrings.of(context).t('shared')),
+            destinations: [
+              NavigationDestination(icon: const Icon(Icons.check_circle_outline), label: AppStrings.of(context).t('tasks')),
+              NavigationDestination(icon: const Icon(Icons.calendar_month_outlined), label: AppStrings.of(context).t('calendar')),
+              NavigationDestination(icon: const Icon(Icons.people_outline), label: AppStrings.of(context).t('shared')),
             ],
           ),
           const PlanlyBannerAd(),
