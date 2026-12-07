@@ -19,20 +19,71 @@ import 'services/notification_service.dart';
 import 'services/peer_service.dart';
 import 'legal/legal_document_page.dart';
 
+final ValueNotifier<bool> _worklioAdsAllowed = ValueNotifier<bool>(false);
+bool _privacyOptionsRequired = false;
+
 Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
-
   runApp(const PlanlyApp());
+  if (Platform.isAndroid) unawaited(_initializeAdsWithConsent());
+}
 
-  // Ads must never prevent the application interface from starting.
-  if (Platform.isAndroid) {
-    unawaited(() async {
-      try {
-        await MobileAds.instance.initialize();
-      } catch (error) {
-        debugPrint('AdMob initialization failed: $error');
+Future<void> _initializeAdsWithConsent() async {
+  final consent = ConsentInformation.instance;
+  try {
+    final update = Completer<bool>();
+    consent.requestConsentInfoUpdate(
+      ConsentRequestParameters(),
+      () => update.complete(true),
+      (FormError error) {
+        debugPrint('UMP update failed: ${error.errorCode} ${error.message}');
+        update.complete(false);
+      },
+    );
+    if (await update.future) {
+      await ConsentForm.loadAndShowConsentFormIfRequired((FormError? error) {
+        if (error != null) {
+          debugPrint('UMP form failed: ${error.errorCode} ${error.message}');
+        }
+      });
+    }
+    _privacyOptionsRequired =
+        await consent.getPrivacyOptionsRequirementStatus() ==
+        PrivacyOptionsRequirementStatus.required;
+    final allowed = await consent.canRequestAds();
+    if (allowed) await MobileAds.instance.initialize();
+    _worklioAdsAllowed.value = allowed;
+  } catch (error) {
+    debugPrint('UMP setup failed; checking previous consent: $error');
+    try {
+      final allowed = await consent.canRequestAds();
+      if (allowed) await MobileAds.instance.initialize();
+      _worklioAdsAllowed.value = allowed;
+      _privacyOptionsRequired =
+          await consent.getPrivacyOptionsRequirementStatus() ==
+          PrivacyOptionsRequirementStatus.required;
+    } catch (fallbackError) {
+      debugPrint('Ads disabled: $fallbackError');
+      _worklioAdsAllowed.value = false;
+    }
+  }
+}
+
+Future<void> _showWorklioPrivacyOptions() async {
+  try {
+    await ConsentForm.showPrivacyOptionsForm((FormError? error) {
+      if (error != null) {
+        debugPrint('UMP privacy options failed: ${error.errorCode} ${error.message}');
       }
-    }());
+    });
+    final allowed = await ConsentInformation.instance.canRequestAds();
+    if (allowed) await MobileAds.instance.initialize();
+    _worklioAdsAllowed.value = allowed;
+    _privacyOptionsRequired =
+        await ConsentInformation.instance.getPrivacyOptionsRequirementStatus() ==
+        PrivacyOptionsRequirementStatus.required;
+  } catch (error) {
+    debugPrint('Privacy options unavailable: $error');
   }
 }
 
@@ -1170,6 +1221,10 @@ class _PlannerHomePageState extends State<PlannerHomePage> {
         actions: [
           PopupMenuButton<String>(
             onSelected: (value) {
+              if (value == 'privacy_options') {
+                unawaited(_showWorklioPrivacyOptions());
+                return;
+              }
               Navigator.of(context).push(MaterialPageRoute(
                 builder: (_) => LegalDocumentPage(privacy: value == 'privacy'),
               ));
@@ -1177,6 +1232,13 @@ class _PlannerHomePageState extends State<PlannerHomePage> {
             itemBuilder: (context) => [
               PopupMenuItem(value: 'privacy', child: Text(AppStrings.of(context).t('privacy'))),
               PopupMenuItem(value: 'terms', child: Text(AppStrings.of(context).t('terms'))),
+              if (_privacyOptionsRequired)
+                PopupMenuItem(
+                  value: 'privacy_options',
+                  child: Text(Localizations.localeOf(context).languageCode == 'ro'
+                      ? 'Opțiuni de confidențialitate'
+                      : 'Privacy options'),
+                ),
             ],
             icon: const Icon(Icons.more_vert),
           ),
@@ -1233,13 +1295,24 @@ class _PlanlyBannerAdState extends State<PlanlyBannerAd> {
   @override
   void initState() {
     super.initState();
-    if (Platform.isAndroid) {
+    _worklioAdsAllowed.addListener(_onAdsPermissionChanged);
+    if (Platform.isAndroid && _worklioAdsAllowed.value) {
       WidgetsBinding.instance.addPostFrameCallback((_) => _loadBanner());
     }
   }
 
+  void _onAdsPermissionChanged() {
+    if (!mounted) return;
+    if (_worklioAdsAllowed.value) {
+      _loadBanner();
+    } else {
+      _bannerAd?.dispose();
+      setState(() => _bannerAd = null);
+    }
+  }
+
   Future<void> _loadBanner() async {
-    if (!mounted || !Platform.isAndroid) return;
+    if (!mounted || !Platform.isAndroid || !_worklioAdsAllowed.value || _bannerAd != null) return;
 
     const size = AdSize.banner;
     if (!mounted) return;
@@ -1267,6 +1340,7 @@ class _PlanlyBannerAdState extends State<PlanlyBannerAd> {
 
   @override
   void dispose() {
+    _worklioAdsAllowed.removeListener(_onAdsPermissionChanged);
     _bannerAd?.dispose();
     super.dispose();
   }
