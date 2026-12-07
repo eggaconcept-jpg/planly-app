@@ -9,167 +9,167 @@ class LegalDocumentPage extends StatelessWidget {
   static const _email = 'adinatoma365@gmail.com';
 
   static const _privacyRo = '''
-POLITICA DE CONFIDENȚIALITATE PLANLY
-Versiunea 0.2 – informații pentru versiunea local-first a aplicației.
+POLITICA DE CONFIDENȚIALITATE WORKLIO
+Versiunea 0.3 – proiect de informare; verificați elementele marcate înainte de publicare.
 
-1. Operator
-Operator: Toma Adina, persoană fizică, România.
-Contact pentru protecția datelor: adinatoma365@gmail.com
-Date de contact poștal: București, România, cod poștal 042046. Adresa poștală completă trebuie completată înainte de distribuția comercială.
+1. Operator și contact
+Operatorul este o persoană fizică. Numele legal complet și adresa geografică de contact trebuie completate înainte de distribuția publică. Contact confidențialitate: $_email. Data intrării în vigoare: de completat.
 
-2. Cum funcționează Planly și ce date prelucrează
-Planly este o aplicație de planificare. Nu solicită crearea unui cont și nu colectează o adresă de e-mail pentru utilizarea funcțiilor de bază.
-Proiectele, sarcinile, numele afișat al participantului și informațiile despre cine a creat sau a finalizat o sarcină sunt păstrate în baza de date locală a dispozitivului.
-Dacă utilizatorul invită alte persoane, aplicația folosește un identificator secret al proiectului și transmite mesaje tehnice de semnalizare (de exemplu, informații necesare inițierii conexiunii WebRTC). Conținutul proiectului este transmis între dispozitive prin canale de date WebRTC criptate, fără a fi salvat de aplicație într-o bază de date centrală.
-Furnizorul serviciului de semnalizare poate prelucra date tehnice de conexiune, cum ar fi adresa IP, momentul conectării, identificatorul temporar al camerei de colaborare și mesajele tehnice de negociere. Codul Planly nu scrie proiecte sau sarcini în stocarea serviciului de semnalizare.
+2. Aplicația și datele locale
+Worklio este o aplicație gratuită de planificare și colaborare. Funcțiile de bază nu necesită cont sau adresă de e-mail. În baza de date locală pot fi păstrate proiecte, sarcini, descrieri, date, categorii, priorități, recurențe, numele afișate ale participanților și informații despre crearea/finalizarea sarcinilor, precum și setări.
 
-3. Scopuri și temeiuri
-Datele locale sunt folosite pentru furnizarea funcțiilor de planificare și colaborare solicitate de utilizator. Datele tehnice de conexiune sunt folosite pentru stabilirea, menținerea și securizarea conexiunilor între participanți.
-Temeiurile propuse sunt executarea serviciului solicitat (art. 6 alin. (1) lit. b GDPR) și interesul legitim privind securitatea și funcționarea tehnică (art. 6 alin. (1) lit. f GDPR), după evaluarea necesară. Temeiurile trebuie validate înainte de lansarea comercială.
+3. Proiecte partajate și Cloudflare
+La partajare, aplicația folosește un link/cod de invitație și o conexiune WebSocket securizată prin TLS (WSS) la infrastructura Cloudflare Workers/Durable Objects. Aplicația transmite prin relay actualizări/snapshot-uri ale proiectului, inclusiv conținutul sarcinilor. Relay-ul procesează mesajele pentru a le retransmite participanților. Această versiune NU folosește transport WebRTC în codul verificat și nu trebuie descrisă ca fiind criptată end-to-end. TLS protejează transportul, dar nu garantează că furnizorul infrastructurii nu poate accesa mesajele în timpul procesării.
+Cloudflare poate prelucra IP, identificatori/coduri de cameră, momente de conectare și metadate tehnice. Retenția și logurile exacte trebuie verificate în configurația Worker/Durable Objects și în contul Cloudflare înainte de publicare.
 
-4. Stocare, destinatari și transferuri
-Datele proiectelor sunt păstrate local pe dispozitivele participanților. Fiecare participant poate avea o copie locală; ștergerea aplicației sau a unui proiect de pe un dispozitiv nu șterge automat copiile de pe celelalte dispozitive.
-Pentru semnalizare poate fi folosit Cloudflare Workers și Durable Objects. Furnizorul poate prelucra date tehnice de trafic și conexiune potrivit propriilor documente și setări. În cazul în care se activează un serviciu TURN, acesta poate retransmite pachete WebRTC criptate atunci când o conexiune directă nu este posibilă.
-Înainte de distribuția comercială trebuie verificate contractele cu furnizorii, rolurile GDPR, locațiile de prelucrare, perioadele de logare și mecanismele pentru eventuale transferuri internaționale.
+4. Publicitate
+Codul include Google Mobile Ads SDK și un banner publicitar pe Android. Google și partenerii săi pot prelucra identificatori publicitari/de aplicație, IP, informații despre dispozitiv, date de diagnosticare și interacțiuni cu reclamele, în funcție de configurare și opțiunile de confidențialitate. Nu presupuneți că reclamele sunt nepersonalizate fără verificarea setărilor.
+Înainte de distribuția în SEE/UE trebuie implementat și testat fluxul Google UMP pentru consimțământul publicitar, inclusiv gestionarea preferințelor acolo unde este necesar. Acceptarea Termenilor nu este consimțământ pentru publicitate personalizată.
 
-5. Perioade de păstrare
-Conținutul proiectelor rămâne pe dispozitiv până când utilizatorul îl șterge sau dezinstalează/șterge datele aplicației. Copiile altor participanți rămân pe dispozitivele lor.
-Codul serviciului de semnalizare nu salvează conținutul proiectelor sau istoricul sarcinilor. Furnizorul infrastructurii poate păstra jurnale tehnice conform politicilor sale; aceste perioade trebuie verificate și comunicate înainte de lansarea publică.
+5. Notificări și plăți
+Mementourile sunt programate local pe dispozitiv. Versiunea descrisă este gratuită, nu solicită cont și nu include abonamente sau procesare de plăți.
 
-6. Drepturile persoanelor vizate
-În condițiile GDPR, puteți solicita acces, rectificare, ștergere, restricționare, portabilitate sau vă puteți opune prelucrărilor bazate pe interes legitim. Pentru datele păstrate local, puteți folosi funcțiile dispozitivului și ale aplicației; pentru copii aflate pe dispozitivele altor participanți, trebuie contactați acei participanți.
-Solicitări: adinatoma365@gmail.com. Aveți dreptul să depuneți o plângere la ANSPDCP sau la autoritatea competentă din statul dumneavoastră.
+6. Scopuri și temeiuri
+Datele locale sunt folosite pentru funcțiile solicitate. Actualizările proiectelor sunt transmise pentru funcția de colaborare. Datele tehnice pot fi prelucrate pentru securitate și prevenirea abuzului. Temeiurile GDPR exacte (executarea serviciului și, după caz, interesul legitim) trebuie validate pentru fiecare flux. Pentru publicitate, temeiul și consimțământul depind de SDK și de tipul reclamelor; nu activați personalizarea în SEE înainte de implementarea mecanismului legal.
 
-7. Securitate
-Conexiunile WebRTC folosesc criptarea de transport oferită de protocol. Protejați linkurile de invitație: oricine deține linkul poate încerca să intre în proiect cât timp camera este activă. Nu introduceți parole, date financiare sau categorii speciale de date personale în proiecte.
+7. Păstrare și ștergere
+Datele locale rămân pe dispozitiv până când utilizatorul șterge proiectul/datele aplicației sau dezinstalează aplicația. Alți participanți pot avea copii proprii; ștergerea de pe un dispozitiv nu șterge automat copiile celorlalți. Nu există un cont central Worklio prin care operatorul să șteargă de la distanță toate copiile. Durata păstrării mesajelor și jurnalelor Cloudflare trebuie confirmată tehnic înainte de publicare.
 
-8. Notificări și alte funcții
-Notificările de planificare sunt programate local pe dispozitiv. Versiunea descrisă aici nu include conturi, publicitate, profilare, procesare de plăți sau analiză comportamentală.
+8. Furnizori și transferuri
+Furnizorii relevanți din codul verificat sunt Cloudflare (relay) și Google Mobile Ads (reclame Android). Trebuie verificate contractele, rolurile GDPR, subcontractanții, locațiile de prelucrare și garanțiile pentru eventuale transferuri în afara SEE. Actualizați această listă dacă se adaugă SDK-uri.
 
-9. Actualizări și elemente de completat
-Această informare trebuie actualizată dacă se adaugă conturi, analytics, publicitate, plăți, backup în cloud sau alți furnizori. Înainte de lansarea comercială trebuie completată adresa poștală a operatorului, verificate documentele furnizorilor, perioadele de logare, vârsta minimă și toate funcțiile efectiv publicate. Se recomandă revizuire juridică înainte de distribuție.
+9. Drepturile persoanelor
+În condițiile GDPR, puteți solicita acces, rectificare, ștergere, restricționare, portabilitate sau vă puteți opune prelucrărilor bazate pe interes legitim. Cereri: $_email. Pentru datele locale, ștergeți datele de pe propriul dispozitiv. Copiile altor participanți trebuie șterse de aceștia; operatorul nu le poate elimina automat. Puteți depune plângere la ANSPDCP (www.dataprotection.ro) sau la autoritatea competentă.
+
+10. Linkuri și date sensibile
+Linkul de invitație funcționează ca o cheie de acces. Distribuiți-l numai persoanelor autorizate. Nu introduceți parole, informații financiare sau categorii speciale de date (de exemplu date privind sănătatea, religia sau opiniile politice).
+
+11. Elemente obligatorii înainte de publicare
+Completați numele legal complet, adresa geografică și data; verificați Worker-ul, logurile și retenția Cloudflare; verificați documentele Google și declarațiile Google Play; implementați Google UMP; stabiliți vârsta minimă și procedura de răspuns la cereri/incidente; obțineți revizuire juridică.
 ''';
 
   static const _privacyEn = '''
-PLANLY PRIVACY POLICY
-Version 0.2 – information for the local-first app version.
+WORKLIO PRIVACY POLICY
+Version 0.3 – transparency draft; verify the marked items before publication.
 
-1. Controller
-Controller: Toma Adina, individual, Romania.
-Privacy contact: adinatoma365@gmail.com
-Postal contact: Bucharest, Romania, postal code 042046. The full postal address must be completed before commercial distribution.
+1. Controller and contact
+The controller is an individual. The full legal name and geographic contact address must be completed before public distribution. Privacy contact: $_email. Effective date: to be completed.
 
-2. How Planly works and what data it processes
-Planly is a planning app. It does not require an account or collect an email address for its core features.
-Projects, tasks, participant display names, and task creator/completion attribution are stored in the local database on each device.
-When a user invites others, the app uses a secret project identifier and transmits technical signaling messages needed to establish a WebRTC connection. Project content is sent between devices through encrypted WebRTC data channels; the app does not save project content in a central database.
-The signaling provider may process technical connection data such as IP address, connection time, temporary room identifier, and connection-negotiation messages. Planly's signaling code does not write projects or tasks to the signaling service's storage.
+2. App and local data
+Worklio is a free planning and collaboration app. Core features do not require an account or email address. The local database may store projects, tasks, descriptions, dates, categories, priorities, recurrence settings, participant display names, task creator/completion attribution and settings.
 
-3. Purposes and legal bases
-Local data is used to provide the planning and collaboration features requested by the user. Technical connection data is used to establish, maintain, and secure connections between participants.
-Proposed legal bases are performance of the requested service (GDPR Article 6(1)(b)) and legitimate interests in security and technical operation (Article 6(1)(f)), subject to the required assessment. These bases must be validated before commercial launch.
+3. Shared projects and Cloudflare
+When sharing, the app uses an invitation link/code and a TLS-protected WebSocket connection (WSS) to Cloudflare Workers/Durable Objects. The app sends project update snapshots through the relay, including task content. The relay processes messages to forward them to participants. The verified app code does NOT use WebRTC transport and must not be described as end-to-end encrypted. TLS protects transport but does not guarantee that the infrastructure provider cannot access messages while processing them.
+Cloudflare may process IP addresses, room/invitation identifiers, connection timestamps and technical metadata. Exact retention and logs must be checked in the deployed Worker/Durable Objects and Cloudflare account before publication.
 
-4. Storage, recipients and transfers
-Project data is stored locally on participants' devices. Each participant may have a local copy; deleting a project or app data on one device does not automatically delete copies on other devices.
-Cloudflare Workers and Durable Objects may be used for signaling. The provider may process technical traffic and connection data under its own terms and settings. If a TURN service is enabled, it may relay encrypted WebRTC packets when a direct connection cannot be established.
-Before commercial distribution, provider contracts, GDPR roles, processing locations, logging periods, and safeguards for any international transfers must be reviewed.
+4. Advertising
+The code includes Google Mobile Ads SDK and an Android banner ad. Depending on configuration and privacy choices, Google and its partners may process advertising/app identifiers, IP address, device information, diagnostics and ad interactions. Do not describe ads as non-personalized without verifying the settings.
+Before distribution in the EEA/EU, implement and test Google UMP ad consent, including preference management where required. Accepting the Terms is not consent to personalized advertising.
 
-5. Retention
-Project content remains on a device until the user deletes it or removes the app/app data. Copies held by other participants remain on their devices.
-Planly's signaling code does not save project content or task history. The infrastructure provider may retain technical logs under its own policies; those periods must be checked and disclosed before public launch.
+5. Notifications and payments
+Reminders are scheduled locally on the device. The described version is free, requires no account and has no subscriptions or payment processing.
 
-6. Data subject rights
-Subject to GDPR conditions, you may request access, rectification, erasure, restriction, portability, or object to processing based on legitimate interests. For data stored locally, use the app and device controls. For copies on other participants' devices, those participants must be contacted.
-Requests: adinatoma365@gmail.com. You may complain to ANSPDCP or your competent supervisory authority.
+6. Purposes and legal bases
+Local data supports requested app features. Project updates are transmitted to provide collaboration. Technical data may be processed for security and abuse prevention. Exact GDPR legal bases (performance of the service and, where appropriate, legitimate interests) must be validated for each flow. For advertising, the legal basis and consent depend on the SDK and ad type; do not enable personalization in the EEA before the required mechanism is implemented.
 
-7. Security
-WebRTC connections use the transport encryption provided by the protocol. Protect invitation links: anyone holding a link may attempt to join the project while its room is active. Do not enter passwords, financial details, or special-category personal data in projects.
+7. Retention and deletion
+Local data remains on the device until the user deletes the project/app data or uninstalls the app. Other participants may hold their own copies; deletion on one device does not automatically delete copies held by others. There is no central Worklio account through which the controller can remotely erase every copy. Cloudflare message and log retention must be technically confirmed before publication.
 
-8. Notifications and other features
-Planning reminders are scheduled locally on the device. The version described here does not include accounts, advertising, profiling, payment processing, or behavioral analytics.
+8. Providers and transfers
+Providers visible in the reviewed code are Cloudflare (relay) and Google Mobile Ads (Android ads). Contracts, GDPR roles, subprocessors, processing locations and safeguards for transfers outside the EEA must be checked. Update this list if additional SDKs are introduced.
 
-9. Updates and items to complete
-This notice must be updated if accounts, analytics, advertising, payments, cloud backups, or additional providers are introduced. Before commercial launch, complete the controller's postal address, review provider documents and logging periods, set the minimum age, and verify all released features. Legal review is recommended before distribution.
+9. Data subject rights
+Subject to GDPR conditions, you may request access, rectification, erasure, restriction, portability or object to processing based on legitimate interests. Requests: $_email. For local data, delete it from your own device. Other participants must delete their own copies; the controller cannot automatically erase them. You may complain to ANSPDCP (www.dataprotection.ro) or your competent authority.
+
+10. Invitation links and sensitive data
+An invitation link acts as an access key. Share it only with authorized people. Do not enter passwords, financial information or special-category data (such as health, religious or political information).
+
+11. Required before publication
+Complete the full legal name, geographic address and effective date; verify the Worker, Cloudflare logs and retention; review Google documents and Google Play disclosures; implement Google UMP; set a minimum age and request/incident procedures; obtain legal review.
 ''';
 
   static const _termsRo = '''
-TERMENI ȘI CONDIȚII PLANLY
-Versiunea 0.2 – pentru versiunea local-first a aplicației.
+TERMENI ȘI CONDIȚII WORKLIO
+Versiunea 0.3 – proiect pentru verificare juridică.
 
-Furnizor: Toma Adina, persoană fizică, România.
-Contact: adinatoma365@gmail.com
-Date poștale: București, cod poștal 042046. Adresa completă trebuie completată înainte de distribuția comercială.
+Furnizor: persoană fizică; numele legal complet și adresa geografică trebuie completate înainte de distribuția publică.
+Contact: $_email
 
 1. Acceptare
-Prin bifarea căsuței de acceptare, utilizatorul confirmă că a citit acești Termeni și Politica de confidențialitate. Informarea privind confidențialitatea nu reprezintă un consimțământ general pentru prelucrări opționale.
+Prin bifarea activă a căsuței, confirmați că ați citit și acceptați acești Termeni. Politica de confidențialitate este o informare separată. Acceptarea Termenilor nu reprezintă consimțământ pentru publicitate personalizată sau alte prelucrări opționale.
 
-2. Funcționarea aplicației
-Planly oferă funcții de organizare personală și colaborare în proiecte. Pentru funcțiile de bază nu este necesar un cont. Numele afișat este introdus de utilizator și folosit pentru atribuirea sarcinilor.
+2. Serviciul
+Worklio este o aplicație gratuită de planificare și colaborare. Nu este necesar cont sau e-mail pentru funcțiile de bază. Versiunea descrisă nu include abonamente sau plăți și poate afișa reclame banner pe Android.
 
-3. Proiecte și invitații
-Proiectele sunt păstrate local pe dispozitive. Pentru colaborare, participanții folosesc un link de invitație. Linkul funcționează ca o cheie de acces: nu îl publicați și transmiteți-l doar persoanelor autorizate. Oricine deține linkul poate încerca să intre în proiect.
-Modificările se sincronizează numai când participanții sunt conectați și conexiunea peer-to-peer poate fi stabilită. Dacă toți participanții sunt offline, fiecare dispozitiv păstrează propria copie locală. Nu există un backup central al proiectelor. Ștergerea de pe un dispozitiv nu șterge automat copiile celorlalți participanți.
+3. Proiecte și colaborare
+Proiectele și sarcinile sunt păstrate local. Pentru colaborare, aplicația transmite actualizări printr-o conexiune WebSocket securizată (WSS) către relay-ul Cloudflare, care le retransmite participanților. Nu promitem conexiune peer-to-peer sau criptare end-to-end. Funcția depinde de internet și de disponibilitatea relay-ului; pot apărea întârzieri sau întreruperi.
+Linkul/codul de invitație este o cheie de acces. Distribuiți-l numai persoanelor autorizate. Fiecare dispozitiv poate păstra propria copie; ștergerea de pe un dispozitiv nu șterge automat copiile celorlalți. Nu există backup central Worklio în versiunea descrisă.
 
 4. Utilizare permisă
-Utilizatorul se obligă să respecte legea, drepturile celorlalți și securitatea aplicației. Nu este permisă folosirea Planly pentru conținut ilegal, acces neautorizat, hărțuire, distribuirea de malware sau perturbarea serviciului.
+Nu folosiți aplicația în scopuri ilegale, pentru hărțuire, acces neautorizat, malware sau perturbarea serviciului. Nu încărcați conținut pentru care nu aveți drepturi și evitați parolele, datele financiare sau datele sensibile.
 
-5. Conținutul utilizatorului
-Utilizatorul păstrează drepturile asupra conținutului introdus și acordă doar permisiunea tehnică necesară transmiterii acestuia către participanții invitați. Utilizatorul trebuie să se asigure că are dreptul să partajeze informațiile introduse.
+5. Conținut
+Utilizatorii păstrează drepturile asupra conținutului. Prin partajare, autorizați transmiterea tehnică a conținutului către participanții proiectului și prin relay, în măsura necesară funcționării colaborării. Sunteți responsabili să aveți dreptul de a partaja datele introduse.
 
-6. Disponibilitate și limitări
-Colaborarea depinde de conexiunea la internet, setările rețelei și disponibilitatea serviciilor tehnice. Unele rețele pot bloca conexiunile directe. Aplicația poate fi temporar indisponibilă pentru mentenanță sau actualizări. Utilizatorul trebuie să păstreze copii proprii pentru informațiile importante.
+6. Publicitate
+Versiunea Android poate afișa reclame prin Google Mobile Ads. Personalizarea reclamelor depinde de setările și opțiunile de confidențialitate aplicabile. Consimțământul necesar pentru publicitate personalizată este separat de acceptarea acestor Termeni.
 
-7. Funcții plătite
-Versiunea descrisă aici nu procesează plăți. Dacă vor fi introduse funcții plătite, prețurile, moneda, reînnoirea, anularea, rambursările și drepturile de retragere vor fi prezentate înainte de cumpărare, în condiții separate.
+7. Disponibilitate și copii de siguranță
+Nu garantăm disponibilitate neîntreruptă sau păstrarea permanentă a datelor. Păstrați copii pentru informațiile importante. Nimic din acești Termeni nu limitează drepturile obligatorii ale consumatorilor.
 
 8. Proprietate intelectuală
-Denumirea, designul, software-ul și materialele Planly sunt protejate de lege. Termenii nu transferă drepturile de proprietate intelectuală utilizatorului.
+Denumirea Worklio, software-ul și materialele aplicației sunt protejate de lege. Utilizatorul primește un drept limitat de utilizare legitimă, fără transferul drepturilor de proprietate intelectuală.
 
-9. Suspendare și încetare
-Furnizorul poate limita accesul în caz de utilizare ilegală, abuz sau risc de securitate, cu respectarea legii și a drepturilor consumatorilor.
+9. Încetarea utilizării
+Puteți înceta utilizarea prin ștergerea aplicației și a datelor locale. Copiile altor participanți pot rămâne pe dispozitivele lor. Furnizorul poate lua măsuri proporționale împotriva utilizării ilegale sau abuzive, cu respectarea drepturilor legale.
 
-10. Elemente de completat înainte de lansarea comercială
-Adresa poștală completă și forma juridică aplicabilă; vârsta minimă; mecanismul de contact și reclamații; verificarea furnizorilor și a limitelor serviciilor gratuite; revizuire juridică finală.
+10. Contact și reclamații
+Contact: $_email. Identitatea legală completă și adresa geografică ale furnizorului trebuie afișate înainte de distribuția publică. Drepturile obligatorii ale consumatorilor rămân neafectate.
+
+11. Înainte de publicare
+Completați numele legal complet, adresa geografică, data și vârsta minimă; verificați relay-ul și furnizorii; implementați consimțământul Google UMP; actualizați declarațiile Google Play; obțineți revizuire juridică.
 ''';
 
   static const _termsEn = '''
-PLANLY TERMS AND CONDITIONS
-Version 0.2 – for the local-first app version.
+WORKLIO TERMS AND CONDITIONS
+Version 0.3 – legal review draft.
 
-Provider: Toma Adina, individual, Romania.
-Contact: adinatoma365@gmail.com
-Postal details: Bucharest, postal code 042046. The full address must be completed before commercial distribution.
+Provider: an individual; full legal name and geographic address must be completed before public distribution.
+Contact: $_email
 
 1. Acceptance
-By ticking the acceptance box, users confirm that they have read these Terms and the Privacy Policy. The privacy notice is not blanket consent to optional processing.
+By actively ticking the box, you confirm that you have read and accept these Terms. The Privacy Policy is a separate transparency notice. Acceptance of these Terms is not consent to personalized advertising or other optional processing.
 
-2. App functionality
-Planly provides personal organization and shared-project features. No account is required for core features. Users enter a display name used for task attribution.
+2. Service
+Worklio is a free planning and collaboration app. No account or email is required for core features. The described version has no subscriptions or payments and may display banner ads on Android.
 
-3. Projects and invitations
-Projects are stored locally on devices. Collaboration uses an invitation link. The link acts as an access key: do not publish it and share it only with authorized people. Anyone holding the link may attempt to join the project.
-Changes synchronize only while participants are connected and a peer-to-peer connection can be established. If all participants are offline, each device keeps its own local copy. There is no central project backup. Deleting a project on one device does not automatically delete copies held by other participants.
+3. Projects and collaboration
+Projects and tasks are stored locally. For collaboration, the app sends updates through a TLS-protected WebSocket connection (WSS) to Cloudflare relay infrastructure, which forwards them to participants. We do not promise peer-to-peer connections or end-to-end encryption. The feature depends on internet access and relay availability; delays or interruptions may occur.
+The invitation link/code is an access key. Share it only with authorized people. Each device may keep its own copy; deleting data on one device does not automatically delete other participants' copies. The described version has no central Worklio backup.
 
-4. Permitted use
-Users must comply with law, others' rights, and app security. Illegal content, unauthorized access, harassment, malware distribution, or service disruption are prohibited.
+4. Acceptable use
+Do not use the app unlawfully, for harassment, unauthorized access, malware or service disruption. Do not upload content you have no right to share and avoid passwords, financial details or sensitive data.
 
 5. User content
-Users retain rights in their content and grant only the technical permission needed to transmit it to invited participants. Users must ensure they have the right to share the information they enter.
+Users retain rights in their content. By sharing, you authorize technical transmission to project participants and through the relay as needed for collaboration. You are responsible for having the right to share the information you enter.
 
-6. Availability and limitations
-Collaboration depends on internet access, network settings, and technical service availability. Some networks may block direct connections. The app may be temporarily unavailable for maintenance or updates. Users should keep their own copies of important information.
+6. Advertising
+The Android version may display ads through Google Mobile Ads. Ad personalization depends on applicable settings and privacy choices. Any required consent to personalized advertising is separate from acceptance of these Terms.
 
-7. Paid features
-The version described here does not process payments. If paid features are introduced, prices, currency, renewal, cancellation, refunds, and withdrawal rights will be disclosed before purchase under separate terms.
+7. Availability and backups
+We do not guarantee uninterrupted availability or permanent data preservation. Keep your own copies of important information. Nothing in these Terms limits mandatory consumer rights.
 
 8. Intellectual property
-The Planly name, design, software, and materials are protected by law. These Terms do not transfer intellectual property ownership to users.
+The Worklio name, software and app materials are protected by law. Users receive a limited right of legitimate use; no intellectual property ownership is transferred.
 
-9. Suspension and termination
-The provider may restrict access in cases of illegal use, abuse, or security risk, subject to law and consumer rights.
+9. Ending use
+You may stop using the app by uninstalling it and deleting local data. Other participants' copies may remain on their devices. The provider may take proportionate action against illegal or abusive use while respecting statutory rights.
 
-10. Required before commercial launch
-Full postal address and applicable legal form; minimum age; contact and complaints process; review of providers and free-service limits; final legal review.
+10. Contact and complaints
+Contact: $_email. The provider's full legal identity and geographic address must be displayed before public distribution. Mandatory consumer rights remain unaffected.
+
+11. Before publication
+Complete the full legal name, geographic address, effective date and minimum age; verify relay and providers; implement Google UMP consent; update Google Play disclosures; obtain legal review.
 ''';
 
   @override
@@ -191,8 +191,8 @@ Full postal address and applicable legal form; minimum age; contact and complain
               borderRadius: BorderRadius.circular(12),
             ),
             child: Text(ro
-                ? 'NOTĂ: completați adresa poștală și verificați furnizorii/condițiile înainte de distribuția comercială.'
-                : 'NOTE: complete the postal address and verify providers/terms before commercial distribution.'),
+                ? 'DOCUMENT ÎN CURS DE COMPLETARE: identitatea și adresa operatorului, setările Google UMP și detaliile furnizorilor trebuie verificate înainte de publicare.'
+                : 'DRAFT NOTICE: controller identity/address, Google UMP settings and provider details must be verified before publication.'),
           ),
           const SizedBox(height: 18),
           SelectableText(content, style: Theme.of(context).textTheme.bodyMedium?.copyWith(height: 1.5)),
