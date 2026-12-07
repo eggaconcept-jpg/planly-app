@@ -6,6 +6,7 @@ import 'package:google_mobile_ads/google_mobile_ads.dart';
 import 'package:app_links/app_links.dart';
 import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
+import 'package:flutter_svg/flutter_svg.dart';
 import 'package:flutter/cupertino.dart';
 import 'package:share_plus/share_plus.dart';
 
@@ -41,38 +42,8 @@ class WorklioLogoMark extends StatelessWidget {
       border: Border.all(color: const Color(0xFFE1E5FF)),
     ),
     padding: EdgeInsets.all(size * 0.12),
-    child: CustomPaint(painter: _WorklioMarkPainter()),
+    child: SvgPicture.asset('assets/worklio_icon.svg', fit: BoxFit.contain),
   );
-}
-
-class _WorklioMarkPainter extends CustomPainter {
-  @override
-  void paint(Canvas canvas, Size size) {
-    final w = size.width;
-    final h = size.height;
-    final gradient = const LinearGradient(
-      colors: [Color(0xFF10BDEB), Color(0xFF2868F5), Color(0xFF9B35EE)],
-    ).createShader(Offset.zero & size);
-    final ribbon = Paint()
-      ..shader = gradient
-      ..style = PaintingStyle.stroke
-      ..strokeWidth = w * 0.145
-      ..strokeCap = StrokeCap.round
-      ..strokeJoin = StrokeJoin.round;
-    final path = Path()
-      ..moveTo(w * 0.10, h * 0.37)
-      ..lineTo(w * 0.31, h * 0.77)
-      ..lineTo(w * 0.50, h * 0.48)
-      ..lineTo(w * 0.69, h * 0.77)
-      ..lineTo(w * 0.90, h * 0.37);
-    canvas.drawPath(path, ribbon);
-    final dotPaint = Paint()..shader = gradient;
-    canvas.drawCircle(Offset(w * 0.20, h * 0.19), w * 0.075, dotPaint);
-    canvas.drawCircle(Offset(w * 0.80, h * 0.19), w * 0.075, dotPaint);
-  }
-
-  @override
-  bool shouldRepaint(covariant CustomPainter oldDelegate) => false;
 }
 
 final GlobalKey<NavigatorState> planlyNavigatorKey = GlobalKey<NavigatorState>();
@@ -237,7 +208,7 @@ class _ConsentGateState extends State<ConsentGate> {
               shrinkWrap: true,
               children: [
                 const SizedBox(height: 32),
-                const WorklioLogoMark(size: 92),
+                SvgPicture.asset('assets/worklio_logo.svg', width: 250, height: 250),
                 const SizedBox(height: 20),
                 Text(
                   'Worklio',
