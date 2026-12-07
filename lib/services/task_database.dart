@@ -125,11 +125,14 @@ class TaskDatabase {
           await db.execute('ALTER TABLE tasks ADD COLUMN task_uuid TEXT');
           await db.execute('ALTER TABLE tasks ADD COLUMN updated_at TEXT');
           await db.execute('ALTER TABLE tasks ADD COLUMN is_deleted INTEGER NOT NULL DEFAULT 0');
-          await db.execute('ALTER TABLE shared_projects ADD COLUMN is_deleted INTEGER NOT NULL DEFAULT 0');
+          if (oldVersion >= 3) {
+            await db.execute('ALTER TABLE shared_projects ADD COLUMN is_deleted INTEGER NOT NULL DEFAULT 0');
+          }
           final rows = await db.query('tasks', columns: ['id', 'created_at']);
           for (final row in rows) {
             await db.update('tasks', {'task_uuid': _uuid.v4(), 'updated_at': row['created_at'] ?? _now()}, where: 'id = ?', whereArgs: [row['id']]);
           }
+          await db.execute('CREATE UNIQUE INDEX IF NOT EXISTS idx_tasks_task_uuid ON tasks(task_uuid)');
         }
       },
     );
@@ -281,13 +284,15 @@ class TaskDatabase {
   Future<int> addSharedProject(String name) async {
     final db = await database;
     final now = _now();
-    return db.insert('shared_projects', {
+    final id = await db.insert('shared_projects', {
       'name': name,
       'created_at': now,
       'updated_at': now,
       'share_id': _uuid.v4(),
       'is_deleted': 0,
     });
+    _notifyChanged();
+    return id;
   }
 
   Future<int> getOrCreateSharedProject(String shareId, {String name = 'Shared project'}) async {
