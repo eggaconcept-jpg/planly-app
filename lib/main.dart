@@ -19,6 +19,7 @@ import 'services/notification_service.dart';
 import 'services/peer_service.dart';
 import 'services/workspace_sync_service.dart';
 import 'legal/legal_document_page.dart';
+import 'pages/task_details_page.dart';
 
 final ValueNotifier<bool> _worklioAdsAllowed = ValueNotifier<bool>(false);
 bool _privacyOptionsRequired = false;
@@ -735,6 +736,9 @@ class _PlannerHomePageState extends State<PlannerHomePage> {
       child: Column(
         children: [
           ListTile(
+            onTap: () => Navigator.of(context).push(MaterialPageRoute(
+              builder: (_) => TaskDetailsPage(task: task),
+            )),
             title: Text(task.title, style: TextStyle(
               fontWeight: FontWeight.w700,
               decoration: task.isDone ? TextDecoration.lineThrough : null,
