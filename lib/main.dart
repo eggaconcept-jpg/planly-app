@@ -474,7 +474,7 @@ class _PlannerHomePageState extends State<PlannerHomePage> {
           ),
         ),
         actions: [
-          TextButton(onPressed: () => Navigator.pop(context), child: const Text('Cancel')),
+          TextButton(onPressed: () => Navigator.pop(context), child: Text(AppStrings.of(context).t('cancel'))),
           FilledButton(
             onPressed: () => Navigator.pop(context, {
               'title': titleController.text.trim(),
@@ -753,7 +753,7 @@ class _PlannerHomePageState extends State<PlannerHomePage> {
       padding: const EdgeInsets.fromLTRB(20, 12, 20, 100),
       children: [
         Text(
-          'YOUR DAY, IN CONTROL',
+          AppStrings.of(context).t('your_day'),
           style: Theme.of(context).textTheme.labelMedium?.copyWith(
                 letterSpacing: 1.4,
                 color: Theme.of(context).colorScheme.primary,
@@ -786,7 +786,7 @@ class _PlannerHomePageState extends State<PlannerHomePage> {
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
                     const Text(
-                      'YOUR PROGRESS',
+                      AppStrings.of(context).t('your_progress'),
                       style: TextStyle(
                         color: Colors.white70,
                         fontSize: 11,
@@ -796,7 +796,7 @@ class _PlannerHomePageState extends State<PlannerHomePage> {
                     ),
                     const SizedBox(height: 8),
                     Text(
-                      '$completed of ${_tasks.length} tasks completed',
+                      AppStrings.of(context).t('tasks_completed').replaceAll('{done}', '$completed').replaceAll('{total}', '${_tasks.length}'),
                       style: const TextStyle(
                         color: Colors.white,
                         fontSize: 19,
@@ -1014,7 +1014,7 @@ class _PlannerHomePageState extends State<PlannerHomePage> {
             TextButton.icon(
               onPressed: _addTask,
               icon: const Icon(Icons.add, size: 18),
-              label: const Text('Add task'),
+              label: Text(AppStrings.of(context).t('add_task')),
             ),
           ],
         ),
@@ -1048,11 +1048,11 @@ class _PlannerHomePageState extends State<PlannerHomePage> {
     final name = await showDialog<String>(
       context: context,
       builder: (context) => AlertDialog(
-        title: const Text('New shared project'),
+        title: Text(AppStrings.of(context).t('new_shared_project')),
         content: TextField(
           controller: controller,
           autofocus: true,
-          decoration: const InputDecoration(hintText: 'Project name'),
+          decoration: InputDecoration(hintText: AppStrings.of(context).t('project_name')),
           textCapitalization: TextCapitalization.sentences,
           onSubmitted: (value) => Navigator.pop(context, value.trim()),
         ),
@@ -1060,7 +1060,7 @@ class _PlannerHomePageState extends State<PlannerHomePage> {
           TextButton(onPressed: () => Navigator.pop(context), child: const Text('Cancel')),
           FilledButton(
             onPressed: () => Navigator.pop(context, controller.text.trim()),
-            child: const Text('Create'),
+            child: Text(AppStrings.of(context).t('create')),
           ),
         ],
       ),
@@ -1198,27 +1198,27 @@ class _PlannerHomePageState extends State<PlannerHomePage> {
               fontWeight: FontWeight.w700,
             )),
         const SizedBox(height: 8),
-        Text('Shared projects',
+        Text(AppStrings.of(context).t('shared_projects'),
             style: Theme.of(context).textTheme.headlineLarge?.copyWith(fontWeight: FontWeight.w800)),
         const SizedBox(height: 8),
-        const Text('Projects stay on your device. Invite people by link and sync changes directly between connected devices.'),
+        Text(AppStrings.of(context).t('workspace_description')),
         const SizedBox(height: 16),
         OutlinedButton.icon(
           onPressed: _configureSignaling,
           icon: const Icon(Icons.settings_ethernet),
-          label: const Text('Connection settings'),
+          label: Text(AppStrings.of(context).t('connection_settings')),
         ),
         const SizedBox(height: 8),
         FilledButton.icon(
           onPressed: _shareCompletePlan,
           icon: const Icon(Icons.ios_share),
-          label: const Text('Share my complete plan'),
+          label: Text(AppStrings.of(context).t('share_workspace')),
         ),
         const SizedBox(height: 8),
         OutlinedButton.icon(
           onPressed: _createSharedProject,
           icon: const Icon(Icons.add),
-          label: const Text('Create separate project'),
+          label: Text(AppStrings.of(context).t('create_project')),
         ),
         const SizedBox(height: 16),
         if (_sharedProjects.isEmpty)
@@ -1229,9 +1229,9 @@ class _PlannerHomePageState extends State<PlannerHomePage> {
               child: Column(children: [
                 Icon(Icons.folder_open_outlined, size: 44),
                 SizedBox(height: 12),
-                Text('No projects yet', style: TextStyle(fontWeight: FontWeight.w700)),
+                Text(AppStrings.of(context).t('no_projects'), style: TextStyle(fontWeight: FontWeight.w700)),
                 SizedBox(height: 6),
-                Text('Create your first project. It will be saved locally on this phone.',
+                Text(AppStrings.of(context).t('create_first_project'),
                     textAlign: TextAlign.center),
               ]),
             ),
@@ -1245,7 +1245,7 @@ class _PlannerHomePageState extends State<PlannerHomePage> {
                 leading: const CircleAvatar(child: Icon(Icons.folder_outlined)),
                 title: Text(project['name'] as String,
                     style: const TextStyle(fontWeight: FontWeight.w700)),
-                subtitle: const Text('Open project · Invite participants'),
+                subtitle: Text(AppStrings.of(context).t('open_project')),
                 onTap: () => Navigator.of(context).push(MaterialPageRoute(
                 builder: (_) => SharedProjectPage(
                   database: _database,
@@ -1254,7 +1254,7 @@ class _PlannerHomePageState extends State<PlannerHomePage> {
                 ),
               )),
               trailing: IconButton(
-                  tooltip: 'Delete project',
+                  tooltip: AppStrings.of(context).t('delete_project'),
                   icon: const Icon(Icons.delete_outline),
                   onPressed: () async {
                     await _database.deleteSharedProject(id);
@@ -1329,9 +1329,9 @@ class _PlannerHomePageState extends State<PlannerHomePage> {
             selectedIndex: _selectedTab,
             onDestinationSelected: (index) => setState(() => _selectedTab = index),
             destinations: const [
-              NavigationDestination(icon: Icon(Icons.check_circle_outline), label: 'Tasks'),
-              NavigationDestination(icon: Icon(Icons.calendar_month_outlined), label: 'Calendar'),
-              NavigationDestination(icon: Icon(Icons.people_outline), label: 'Shared'),
+              NavigationDestination(icon: Icon(Icons.check_circle_outline), label: AppStrings.of(context).t('tasks')),
+              NavigationDestination(icon: Icon(Icons.calendar_month_outlined), label: AppStrings.of(context).t('calendar')),
+              NavigationDestination(icon: Icon(Icons.people_outline), label: AppStrings.of(context).t('shared')),
             ],
           ),
           const PlanlyBannerAd(),
