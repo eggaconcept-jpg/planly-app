@@ -927,7 +927,6 @@ class _PlannerHomePageState extends State<PlannerHomePage> {
     if (relay == null || relay.isEmpty) {
       await _database.saveSetting('signaling_url', defaultWorklioRelayUrl);
     }
-    final configuredRelay = await _database.getSetting('signaling_url') ?? defaultWorklioRelayUrl;
 
     var projectId = int.tryParse(await _database.getSetting('complete_plan_project_id') ?? '');
     final projects = await _database.getSharedProjects();
@@ -1274,7 +1273,7 @@ class _SharedProjectPageState extends State<SharedProjectPage> {
       await widget.database.saveSetting('signaling_url', defaultWorklioRelayUrl);
     }
     final shareId = await widget.database.getProjectShareId(widget.projectId);
-    if (endpoint == null || endpoint.isEmpty || shareId == null) {
+    if (endpoint.isEmpty || shareId == null) {
       if (mounted) setState(() => _connectionStatus = 'Set up the connection service to enable live sharing.');
       return;
     }
@@ -1316,48 +1315,6 @@ class _SharedProjectPageState extends State<SharedProjectPage> {
     }
   }
 
-  Future<String?> _askForRelayAddress() async {
-    final current = await widget.database.getSetting('signaling_url') ?? defaultWorklioRelayUrl;
-    final controller = TextEditingController(text: current);
-    final value = await showDialog<String>(
-      context: context,
-      builder: (context) => AlertDialog(
-        title: const Text('Enable project sharing'),
-        content: Column(
-          mainAxisSize: MainAxisSize.min,
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            const Text('Worklio needs its connection-service address before it can create working invitations. Enter the HTTPS Worker address supplied after the connection service is deployed.'),
-            const SizedBox(height: 12),
-            TextField(
-              controller: controller,
-              keyboardType: TextInputType.url,
-              decoration: const InputDecoration(hintText: 'https://your-worker.workers.dev'),
-            ),
-          ],
-        ),
-        actions: [
-          TextButton(onPressed: () => Navigator.pop(context), child: const Text('Cancel')),
-          FilledButton(onPressed: () => Navigator.pop(context, controller.text.trim()), child: const Text('Save and continue')),
-        ],
-      ),
-    );
-    controller.dispose();
-    if (value == null || value.isEmpty) return null;
-    final uri = Uri.tryParse(value);
-    if (uri == null || uri.scheme != 'https' || uri.host.isEmpty) {
-      if (mounted) {
-        ScaffoldMessenger.of(context).showSnackBar(
-          const SnackBar(content: Text('Enter a valid HTTPS Worker address.')),
-        );
-      }
-      return null;
-    }
-    final address = '${uri.scheme}://${uri.authority}';
-    await widget.database.saveSetting('signaling_url', address);
-    return address;
-  }
-
   Future<bool> _isSignalingServiceAvailable(String relay) async {
     final client = HttpClient();
     try {
@@ -1383,7 +1340,7 @@ class _SharedProjectPageState extends State<SharedProjectPage> {
       relay = defaultWorklioRelayUrl;
       await widget.database.saveSetting('signaling_url', relay);
     }
-    if (relay == null || relay.isEmpty || !mounted) return;
+    if (relay.isEmpty || !mounted) return;
     final serviceAvailable = await _isSignalingServiceAvailable(relay);
     if (!serviceAvailable) {
       if (mounted) {
