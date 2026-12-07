@@ -961,7 +961,7 @@ class _PlannerHomePageState extends State<PlannerHomePage> {
           mainAxisSize: MainAxisSize.min,
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            const Text('Enter the HTTPS address of the Worklio connection service. It forwards connection setup only; project data stays on devices.'),
+            const Text('Enter the HTTPS address of the Worklio connection service. It forwards connection setup only; project data stays on devices. If you do not have this address yet, deploy the “Deploy Planly signaling” workflow in GitHub Actions after adding CLOUDFLARE_API_TOKEN and CLOUDFLARE_ACCOUNT_ID in repository Actions secrets. Then copy the Worker URL from Cloudflare.'),
             const SizedBox(height: 12),
             TextField(
               controller: controller,
