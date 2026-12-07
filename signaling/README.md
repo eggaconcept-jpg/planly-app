@@ -4,9 +4,9 @@ This Cloudflare Worker is a WebRTC signaling relay for Worklio shared projects. 
 
 ## Capacity target
 
-- A room accepts up to **20 connected devices**. Additional connections receive HTTP 429 until a participant disconnects.
+- A room accepts up to **25 connected devices**. Additional connections receive HTTP 429 until a participant disconnects.
 - This is a per-room admission limit, not a guarantee that 20 devices will connect successfully on every mobile network.
-- The WebRTC implementation currently uses a peer-to-peer mesh. Each device may maintain up to 19 peer connections in a full 20-person room; this must be validated on real devices and varied networks before claiming reliable 20-person collaboration.
+- The WebRTC implementation currently uses a peer-to-peer mesh. Each device may maintain up to 24 peer connections in a full 25-person room; this must be validated on real devices and varied networks before claiming reliable 25-person collaboration.
 - The target of 10,000 total app users means users distributed across many separate rooms. It is not a tested concurrency or capacity guarantee. Cloudflare plan quotas, signaling traffic, and device/network limits still apply.
 
 ## Privacy and data model
