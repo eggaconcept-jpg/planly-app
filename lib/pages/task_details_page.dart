@@ -276,7 +276,7 @@ class _TaskDetailsPageState extends State<TaskDetailsPage> {
   Widget _pill(String value) => Container(
         padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
         decoration: BoxDecoration(
-          color: Colors.white.withValues(alpha: 0.18),
+          color: Colors.white.withOpacity(0.18),
           borderRadius: BorderRadius.circular(20),
         ),
         child: Text(value,
