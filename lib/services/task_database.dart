@@ -12,7 +12,7 @@ class TaskDatabase {
 
   static final TaskDatabase instance = TaskDatabase._();
   static const _databaseName = 'planly.db';
-  static const _databaseVersion = 12;
+  static const _databaseVersion = 13;
   final StreamController<void> _changes = StreamController<void>.broadcast();
   final StreamController<void> _remoteChanges = StreamController<void>.broadcast();
   Stream<void> get changes => _changes.stream;
@@ -61,7 +61,9 @@ class TaskDatabase {
             task_uuid TEXT,
             updated_at TEXT,
             is_deleted INTEGER NOT NULL DEFAULT 0,
-            is_shared INTEGER NOT NULL DEFAULT 0
+            is_shared INTEGER NOT NULL DEFAULT 0,
+            created_by TEXT,
+            completed_by_dates TEXT
           )
         ''');
         await _createProjectTables(db);
@@ -157,6 +159,16 @@ class TaskDatabase {
         }
         if (oldVersion < 11) {
           await _createTaskExtrasTables(db);
+        }
+        if (oldVersion < 13) {
+          final existingColumns = await db.rawQuery('PRAGMA table_info(tasks)');
+          final existingNames = existingColumns.map((column) => column['name'] as String).toSet();
+          if (!existingNames.contains('created_by')) {
+            await db.execute('ALTER TABLE tasks ADD COLUMN created_by TEXT');
+          }
+          if (!existingNames.contains('completed_by_dates')) {
+            await db.execute('ALTER TABLE tasks ADD COLUMN completed_by_dates TEXT');
+          }
         }
         if (oldVersion < 12) {
           const columnsToAdd = {
@@ -351,6 +363,9 @@ class TaskDatabase {
       priority: priority,
       recurrence: recurrence,
       recurrenceEnd: recurrenceEnd,
+      createdBy: (await getParticipantName())?.trim().isNotEmpty == true
+          ? await getParticipantName()
+          : 'You',
     );
     final isShared = await getSetting('workspace_share_active') == '1';
     final id = await db.insert('tasks', task.toMap()..addAll({'task_uuid': _uuid.v4(), 'updated_at': _now(), 'is_deleted': 0, 'is_shared': isShared ? 1 : 0}));
@@ -368,14 +383,32 @@ class TaskDatabase {
     _notifyChanged();
   }
 
-  Future<void> setTaskDateDone(PlanlyTask task, DateTime date, bool isDone) async {
+  Future<void> setTaskDone(PlanlyTask task, bool isDone, {String actor = 'You'}) async {
+    if (task.id == null) return;
+    final actors = Map<String, String>.from(task.completedByDates);
+    if (isDone) {
+      actors['__task__'] = actor.trim().isEmpty ? 'You' : actor.trim();
+    } else {
+      actors.remove('__task__');
+    }
+    await updateTask(task.copyWith(isDone: isDone, completedByDates: actors));
+  }
+
+  Future<void> setTaskDateDone(PlanlyTask task, DateTime date, bool isDone, {String actor = 'You'}) async {
     if (task.id == null) return;
     final completed = task.completedDates.where((item) =>
       !(item.year == date.year && item.month == date.month && item.day == date.day)).toList();
-    if (isDone) completed.add(DateTime(date.year, date.month, date.day));
+    final key = '${date.year.toString().padLeft(4, '0')}-${date.month.toString().padLeft(2, '0')}-${date.day.toString().padLeft(2, '0')}';
+    final actors = Map<String, String>.from(task.completedByDates);
+    if (isDone) {
+      completed.add(DateTime(date.year, date.month, date.day));
+      actors[key] = actor.trim().isEmpty ? 'You' : actor.trim();
+    } else {
+      actors.remove(key);
+    }
     final allDone = task.scheduledDates.isNotEmpty && task.scheduledDates.every((scheduled) =>
       completed.any((item) => item.year == scheduled.year && item.month == scheduled.month && item.day == scheduled.day));
-    await updateTask(task.copyWith(isDone: allDone, completedDates: completed));
+    await updateTask(task.copyWith(isDone: allDone, completedDates: completed, completedByDates: actors));
   }
 
   Future<void> clearAllTasks() async {
@@ -774,6 +807,8 @@ class TaskDatabase {
           'priority': remote['priority'] ?? 'normal',
           'recurrence': remote['recurrence'] ?? 'none',
           'recurrence_end': remote['recurrence_end'],
+          'created_by': remote['created_by'],
+          'completed_by_dates': remote['completed_by_dates'],
           'task_uuid': uuid,
           'updated_at': remote['updated_at'] ?? _now(),
           'is_deleted': remote['is_deleted'] == 1 || remote['is_deleted'] == true ? 1 : 0,
