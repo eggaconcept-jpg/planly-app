@@ -2,7 +2,7 @@ export interface Env {
   ROOMS: DurableObjectNamespace;
 }
 
-const MAX_ROOM_PARTICIPANTS = 20;
+const MAX_ROOM_PARTICIPANTS = 25;
 const MAX_SIGNAL_PACKET_BYTES = 32_000;
 const ROOM_CODE_PATTERN = /^[A-Za-z0-9_-]{20,80}$/;
 const PEER_ID_PATTERN = /^[A-Za-z0-9-]{16,64}$/;
@@ -45,7 +45,7 @@ export class Room {
     const activeSockets = this.state.getWebSockets()
       .filter((socket) => socket.readyState === WebSocket.OPEN);
     if (activeSockets.length >= MAX_ROOM_PARTICIPANTS) {
-      return new Response("This Worklio team already has 20 connected participants.", {
+      return new Response("This Worklio team already has 25 connected participants.", {
         status: 429,
         headers: { "Retry-After": "30" },
       });
