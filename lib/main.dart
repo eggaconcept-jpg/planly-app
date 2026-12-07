@@ -1,4 +1,5 @@
 import 'dart:async';
+import 'dart:convert';
 import 'dart:io';
 
 import 'package:google_mobile_ads/google_mobile_ads.dart';
@@ -1090,7 +1091,6 @@ class _PlannerHomePageState extends State<PlannerHomePage> {
       bottomNavigationBar: Column(
         mainAxisSize: MainAxisSize.min,
         children: [
-          const PlanlyBannerAd(),
           NavigationBar(
             selectedIndex: _selectedTab,
             onDestinationSelected: (index) => setState(() => _selectedTab = index),
@@ -1100,6 +1100,7 @@ class _PlannerHomePageState extends State<PlannerHomePage> {
               NavigationDestination(icon: Icon(Icons.people_outline), label: 'Shared'),
             ],
           ),
+          const PlanlyBannerAd(),
         ],
       ),
     );
@@ -1139,7 +1140,7 @@ class _PlanlyBannerAdState extends State<PlanlyBannerAd> {
     if (!mounted || !Platform.isAndroid) return;
 
     final width = MediaQuery.sizeOf(context).width.truncate();
-    final size = await AdSize.getLargeAnchoredAdaptiveBannerAdSize(width);
+    const size = AdSize.banner;
     if (!mounted || size == null) return;
 
     final banner = BannerAd(
@@ -1345,30 +1346,91 @@ class _SharedProjectPageState extends State<SharedProjectPage> {
   Future<void> _addTask() async {
     final name = _participantName;
     if (name == null) return;
-    final controller = TextEditingController();
-    final title = await showDialog<String>(
+    final titleController = TextEditingController();
+    final assigneeController = TextEditingController();
+    final details = await showDialog<Map<String, String>>(
       context: context,
       builder: (context) => AlertDialog(
         title: const Text('Add project task'),
-        content: TextField(
-          controller: controller,
-          autofocus: true,
-          textCapitalization: TextCapitalization.sentences,
-          decoration: const InputDecoration(hintText: 'Task description'),
-          onSubmitted: (value) => Navigator.pop(context, value.trim()),
+        content: Column(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            TextField(
+              controller: titleController,
+              autofocus: true,
+              textCapitalization: TextCapitalization.sentences,
+              decoration: const InputDecoration(labelText: 'Task description'),
+            ),
+            const SizedBox(height: 10),
+            TextField(
+              controller: assigneeController,
+              textCapitalization: TextCapitalization.words,
+              decoration: const InputDecoration(labelText: 'Assigned to (optional)'),
+            ),
+          ],
         ),
         actions: [
           TextButton(onPressed: () => Navigator.pop(context), child: const Text('Cancel')),
           FilledButton(
-            onPressed: () => Navigator.pop(context, controller.text.trim()),
-            child: const Text('Add task'),
+            onPressed: () => Navigator.pop(context, {
+              'title': titleController.text.trim(),
+              'assignedTo': assigneeController.text.trim(),
+            }),
+            child: const Text('Continue'),
           ),
         ],
       ),
     );
-    controller.dispose();
-    if (title == null || title.isEmpty) return;
-    await widget.database.addProjectTask(widget.projectId, title, name);
+    titleController.dispose();
+    assigneeController.dispose();
+    final title = details?['title'] ?? '';
+    if (title.isEmpty) return;
+
+    final dates = <DateTime>[];
+    var addAnother = await showDialog<bool>(
+      context: context,
+      builder: (context) => AlertDialog(
+        title: const Text('Schedule this task?'),
+        content: const Text('You can select more than one day.'),
+        actions: [
+          TextButton(onPressed: () => Navigator.pop(context, false), child: const Text('No dates')),
+          FilledButton(onPressed: () => Navigator.pop(context, true), child: const Text('Choose days')),
+        ],
+      ),
+    ) ?? false;
+    while (addAnother && mounted) {
+      final picked = await showDatePicker(
+        context: context,
+        initialDate: dates.isEmpty ? DateTime.now() : dates.last.add(const Duration(days: 1)),
+        firstDate: DateTime(2020),
+        lastDate: DateTime(2100),
+      );
+      if (picked == null) break;
+      final date = DateUtils.dateOnly(picked);
+      if (!dates.any((item) => DateUtils.isSameDay(item, date))) dates.add(date);
+      dates.sort();
+      addAnother = await showDialog<bool>(
+        context: context,
+        builder: (context) => AlertDialog(
+          title: const Text('Add another day?'),
+          content: Text('${dates.length} day(s) selected.'),
+          actions: [
+            TextButton(onPressed: () => Navigator.pop(context, false), child: const Text('Done')),
+            FilledButton(onPressed: () => Navigator.pop(context, true), child: const Text('Add another day')),
+          ],
+        ),
+      ) ?? false;
+    }
+
+    await widget.database.addProjectTask(
+      widget.projectId,
+      title,
+      name,
+      assignedTo: (details?['assignedTo'] ?? '').trim().isEmpty
+          ? null
+          : details!['assignedTo']!.trim(),
+      dueDates: dates,
+    );
     await _loadTasks();
     await _broadcastSnapshot();
   }
@@ -1470,6 +1532,15 @@ class _SharedProjectPageState extends State<SharedProjectPage> {
                         final done = (task['is_done'] as int? ?? 0) == 1;
                         final creator = task['created_by'] as String?;
                         final completer = task['completed_by'] as String?;
+                        final assignee = task['assigned_to'] as String?;
+                        final rawDates = task['due_dates'] as String?;
+                        final scheduledDates = <DateTime>[];
+                        if (rawDates != null && rawDates.isNotEmpty) {
+                          try {
+                            scheduledDates.addAll((jsonDecode(rawDates) as List)
+                                .whereType<String>().map(DateTime.parse));
+                          } catch (_) {}
+                        }
                         return Card(
                           elevation: 0,
                           margin: const EdgeInsets.only(bottom: 10),
@@ -1491,6 +1562,10 @@ class _SharedProjectPageState extends State<SharedProjectPage> {
                                 children: [
                                   if (creator != null && creator.isNotEmpty)
                                     Text('Added by $creator'),
+                                  if (assignee != null && assignee.isNotEmpty)
+                                    Text('Assigned to $assignee'),
+                                  if (scheduledDates.isNotEmpty)
+                                    Text('Dates: ${scheduledDates.map((date) => '${date.day}/${date.month}').join(', ')}'),
                                   if (done && completer != null && completer.isNotEmpty)
                                     Text('Completed by $completer',
                                       style: TextStyle(
