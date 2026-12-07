@@ -168,7 +168,17 @@ class _PlanlyAppState extends State<PlanlyApp> {
   void initState() {
     super.initState();
     _linkSubscription = _appLinks.uriLinkStream.listen(_handleIncomingLink);
+    unawaited(_loadInitialLink());
     unawaited(_loadSavedLanguage());
+  }
+
+  Future<void> _loadInitialLink() async {
+    try {
+      final initialLink = await _appLinks.getInitialLink();
+      if (initialLink != null) await _handleIncomingLink(initialLink);
+    } catch (error) {
+      debugPrint('Could not read initial Worklio invitation link: $error');
+    }
   }
 
   Future<void> _loadSavedLanguage() async {
