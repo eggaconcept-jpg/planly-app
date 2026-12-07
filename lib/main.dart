@@ -1139,7 +1139,6 @@ class _PlanlyBannerAdState extends State<PlanlyBannerAd> {
   Future<void> _loadBanner() async {
     if (!mounted || !Platform.isAndroid) return;
 
-    final width = MediaQuery.sizeOf(context).width.truncate();
     const size = AdSize.banner;
     if (!mounted || size == null) return;
 
