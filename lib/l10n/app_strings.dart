@@ -71,7 +71,7 @@ class AppStrings {
   static const _extraValues = <String, Map<String, String>>{
     'en': {
       'tasks':'Tasks','calendar':'Calendar','shared':'Shared','your_day':'YOUR DAY, IN CONTROL',
-      'make_room':'Make room for\\nwhat matters.','your_progress':'YOUR PROGRESS',
+      'make_room':'Make room for\nwhat matters.','your_progress':'YOUR PROGRESS',
       'tasks_completed':'{done} of {total} tasks completed','add_task':'Add task',
       'no_tasks_today':'No tasks scheduled for this day.','together':'TOGETHER IS BETTER',
       'shared_projects':'Shared workspace','workspace_description':'Share your tasks and projects with your team using one invitation link.',
@@ -84,7 +84,7 @@ class AppStrings {
     },
     'ro': {
       'tasks':'Sarcini','calendar':'Calendar','shared':'Partajare','your_day':'ZIUA TA, SUB CONTROL',
-      'make_room':'Fă loc pentru\\nceea ce contează.','your_progress':'PROGRESUL TĂU',
+      'make_room':'Fă loc pentru\nceea ce contează.','your_progress':'PROGRESUL TĂU',
       'tasks_completed':'{done} din {total} sarcini finalizate','add_task':'Adaugă sarcină',
       'no_tasks_today':'Nu există sarcini programate pentru această zi.','together':'ÎMPREUNĂ REUȘIM',
       'shared_projects':'Spațiu de lucru partajat','workspace_description':'Partajează sarcinile și proiectele cu echipa printr-un singur link de invitație.',
@@ -97,7 +97,7 @@ class AppStrings {
     },
     'es': {
       'tasks':'Tareas','calendar':'Calendario','shared':'Compartido','your_day':'TU DÍA, BAJO CONTROL',
-      'make_room':'Haz espacio para\\nlo que importa.','your_progress':'TU PROGRESO',
+      'make_room':'Haz espacio para\nlo que importa.','your_progress':'TU PROGRESO',
       'tasks_completed':'{done} de {total} tareas completadas','add_task':'Añadir tarea',
       'no_tasks_today':'No hay tareas programadas para este día.','together':'MEJOR JUNTOS',
       'shared_projects':'Espacio de trabajo compartido','workspace_description':'Comparte tareas y proyectos con tu equipo mediante un único enlace.',
@@ -110,7 +110,7 @@ class AppStrings {
     },
     'de': {
       'tasks':'Aufgaben','calendar':'Kalender','shared':'Geteilt','your_day':'DEIN TAG, IM GRIFF',
-      'make_room':'Schaffe Platz für\\nwas wichtig ist.','your_progress':'DEIN FORTSCHRITT',
+      'make_room':'Schaffe Platz für\nwas wichtig ist.','your_progress':'DEIN FORTSCHRITT',
       'tasks_completed':'{done} von {total} Aufgaben erledigt','add_task':'Aufgabe hinzufügen',
       'no_tasks_today':'Für diesen Tag sind keine Aufgaben geplant.','together':'GEMEINSAM BESSER',
       'shared_projects':'Geteilter Arbeitsbereich','workspace_description':'Teile Aufgaben und Projekte über einen einzigen Einladungslink mit deinem Team.',
@@ -123,7 +123,7 @@ class AppStrings {
     },
     'fr': {
       'tasks':'Tâches','calendar':'Calendrier','shared':'Partagé','your_day':'VOTRE JOURNÉE, EN MAIN',
-      'make_room':'Faites de la place pour\\nce qui compte.','your_progress':'VOTRE PROGRESSION',
+      'make_room':'Faites de la place pour\nce qui compte.','your_progress':'VOTRE PROGRESSION',
       'tasks_completed':'{done} tâches terminées sur {total}','add_task':'Ajouter une tâche',
       'no_tasks_today':'Aucune tâche prévue pour cette journée.','together':'ENSEMBLE, C’EST MIEUX',
       'shared_projects':'Espace de travail partagé','workspace_description':'Partagez les tâches et les projets avec votre équipe via un seul lien.',
@@ -136,7 +136,7 @@ class AppStrings {
     },
     'it': {
       'tasks':'Attività','calendar':'Calendario','shared':'Condiviso','your_day':'LA TUA GIORNATA, SOTTO CONTROLLO',
-      'make_room':'Fai spazio a\\nciò che conta.','your_progress':'I TUOI PROGRESSI',
+      'make_room':'Fai spazio a\nciò che conta.','your_progress':'I TUOI PROGRESSI',
       'tasks_completed':'{done} attività completate su {total}','add_task':'Aggiungi attività',
       'no_tasks_today':'Nessuna attività programmata per questo giorno.','together':'INSIEME È MEGLIO',
       'shared_projects':'Spazio di lavoro condiviso','workspace_description':'Condividi attività e progetti con il team tramite un unico link.',
@@ -149,7 +149,7 @@ class AppStrings {
     },
     'tr': {
       'tasks':'Görevler','calendar':'Takvim','shared':'Paylaşılan','your_day':'GÜNÜNÜ KONTROL ET',
-      'make_room':'Önemli olanlara\\nyer aç.','your_progress':'İLERLEMEN',
+      'make_room':'Önemli olanlara\nyer aç.','your_progress':'İLERLEMEN',
       'tasks_completed':'{total} görevden {done} tanesi tamamlandı','add_task':'Görev ekle',
       'no_tasks_today':'Bu gün için planlanmış görev yok.','together':'BİRLİKTE DAHA İYİ',
       'shared_projects':'Paylaşılan çalışma alanı','workspace_description':'Görevleri ve projeleri tek bir davet bağlantısıyla ekibinle paylaş.',
@@ -162,7 +162,7 @@ class AppStrings {
     },
     'pt': {
       'tasks':'Tarefas','calendar':'Calendário','shared':'Partilhado','your_day':'O SEU DIA, SOB CONTROLO',
-      'make_room':'Abra espaço para\\no que importa.','your_progress':'O SEU PROGRESSO',
+      'make_room':'Abra espaço para\no que importa.','your_progress':'O SEU PROGRESSO',
       'tasks_completed':'{done} de {total} tarefas concluídas','add_task':'Adicionar tarefa',
       'no_tasks_today':'Não há tarefas agendadas para este dia.','together':'JUNTOS É MELHOR',
       'shared_projects':'Espaço de trabalho partilhado','workspace_description':'Partilhe tarefas e projetos com a equipa através de um único link.',
