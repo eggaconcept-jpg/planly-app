@@ -1,5 +1,5 @@
 # Politica de confidențialitate Worklio
-**Versiune de lucru 0.2 — proiect pentru verificare tehnică și juridică; nu publicați ca document final până la completarea elementelor marcate.**  
+**Versiune de lucru 0.3 — proiect pentru verificare tehnică și juridică; nu publicați ca document final până la completarea elementelor marcate.**  
 **Operator:** Toma Adina, persoană fizică. Adresa geografică de contact trebuie completată înainte de distribuția publică.  
 **Contact pentru confidențialitate:** adinatoma365@gmail.com  
 **Data intrării în vigoare:** [de completat la publicare]
@@ -22,7 +22,7 @@ Furnizorul infrastructurii poate prelucra date tehnice precum adresa IP, informa
 ### Publicitate
 Codul aplicației include Google Mobile Ads SDK și încarcă un banner publicitar pe Android. În funcție de configurarea SDK-ului, setările dispozitivului și opțiunile de consimțământ disponibile, Google și partenerii săi pot prelucra identificatori publicitari sau ai aplicației, adresa IP, informații despre dispozitiv, diagnosticare, interacțiuni cu reclamele și date necesare livrării/măsurării publicității. Detaliile și partenerii pot varia. Nu presupuneți că reclamele sunt nepersonalizate până când acest lucru nu este configurat și verificat.
 
-**Important:** înainte de distribuția în SEE/UE trebuie implementat și testat fluxul Google UMP/consimțământ pentru publicitate, inclusiv posibilitatea de a modifica/retrage opțiunile acolo unde este necesar. O simplă bifă pentru Termeni nu reprezintă consimțământ pentru publicitate personalizată.
+**Important:** înainte de distribuția în SEE/UE trebuie configurat și testat mesajul Google UMP în contul AdMob (integrarea UMP este inclusă în cod), inclusiv posibilitatea de a modifica/retrage opțiunile acolo unde este necesar. O simplă bifă pentru Termeni nu reprezintă consimțământ pentru publicitate personalizată.
 
 ### Notificări
 Mementourile sunt programate local pe dispozitiv. Verificați permisiunile sistemului de operare; nu presupuneți că există un serviciu de notificări push sau un furnizor cloud de notificări.
