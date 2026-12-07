@@ -1,38 +1,46 @@
-# Planly Terms and Conditions
-**Working draft 0.1 – for review; not a final legal document.**
-**Proposed provider:** Toma Adina, individual, Romania.  
-**Contact:** adinatoma365@gmail.com  
-**Effective date:** to be completed before launch.
+# Worklio Terms and Conditions
+**Working version 0.2 — legal review draft; do not publish until the provider's identity and address are completed.**  
+**Provider:** an individual — full legal name and geographic contact address must be completed before publication.  
+**Contact:** adinatina365@gmail.com  
+**Effective date:** [complete before publication]
 
-## 1. Acceptance and scope
-By creating an account and actively ticking the acceptance box, the user confirms that they have read and accepted these Terms. The Privacy Policy is a separate transparency notice and is not blanket consent to all processing.
+## 1. Acceptance
+By actively ticking the acceptance box, users confirm that they have read and accept these Terms. The Privacy Policy is a separate transparency notice; accepting these Terms is not consent to personalized advertising or other optional processing. Any consent required by law must be requested separately.
 
-## 2. Account and security
-Users must provide a valid email address, keep credentials confidential and promptly report unauthorized use. Users are responsible for activity through their accounts to the extent permitted by law.
+## 2. Service
+Worklio is a free task-planning and shared-project app. Core features do not require an account or email address. The described version has no subscriptions or in-app payments. It may display banner ads on Android.
 
-## 3. Permitted use
-Planly is a planning and collaboration application. Users must not use it unlawfully, infringe others' rights, attempt unauthorized access, disrupt the service or upload illegal or malicious content.
+## 3. Data and device
+Projects and tasks are stored locally on the device. Users are responsible for keeping copies of important information. Uninstalling the app or clearing local app data may remove the copy on that device.
 
-## 4. User content
-Users retain rights in their content and grant only the technical permissions necessary to host, synchronize and display it for Planly to operate. Users must have the rights needed to upload and share content.
+## 4. Shared projects and invitation links
+Sharing uses an invitation link/code. Treat it as an access key and send it only to authorized people. Anyone who obtains the link may try to join while the project is available.
+For synchronization, the app sends project updates through a TLS-protected WebSocket connection (WSS) to Cloudflare relay infrastructure, which forwards them to participants. We do not promise end-to-end encryption or peer-to-peer synchronization. Collaboration depends on internet access and relay availability. Delays, interruptions or update conflicts may occur.
+Each device may keep its own copy. Deleting a project on one device does not automatically delete copies held by other participants. The described version has no central Worklio backup.
 
-## 5. Availability and changes
-The service may be updated, changed or temporarily unavailable for maintenance, security or technical reasons. Service levels and outage notices must be defined before launch, without limiting mandatory consumer rights.
+## 5. Acceptable use
+Users must comply with law and respect others' rights. The app must not be used for illegal activity, harassment, malware distribution, unauthorized access, service disruption or sharing content the user has no right to share. Do not enter passwords, financial details or special-category data (such as health information) in projects.
 
-## 6. Paid features
-If subscriptions or payments are introduced, total price, currency, billing period, auto-renewal, cancellation, refunds and any applicable withdrawal right will be clearly presented before purchase and covered by additional terms. This draft does not set prices or promise subscription features.
+## 6. User content
+Users retain rights in their content. By sharing a project, users authorize the technical transmission of its content to project participants and through relay infrastructure to the extent necessary for collaboration. Users must have the right to share the information they enter and should inform people whose data they add.
 
-## 7. Intellectual property
-The Planly name, visual assets, software and materials are protected to the extent provided by law. These Terms do not transfer ownership to users, except for a limited right to use the app.
+## 7. Advertising
+The Android version may display ads served through Google Mobile Ads. Ad availability and personalization depend on technical settings and applicable privacy choices. Where required, consent to personalized advertising is separate from acceptance of these Terms. See the Privacy Policy for information about the SDK and data.
 
-## 8. Suspension and termination
-Access may be suspended for serious breach, security risk or legal requirement, subject to proportionality and user rights. Users may request account closure through the provided mechanism or the contact address.
+## 8. Availability and limitations
+The app is provided without a promise of uninterrupted availability or permanent data preservation. Collaboration may fail on some networks or when the relay service is unavailable. Do not use the app as the only storage location for essential information. Nothing in these Terms limits mandatory consumer rights.
 
-## 9. Liability and statutory rights
-Nothing excludes or limits consumer rights or liabilities that cannot lawfully be excluded. Final liability, warranty and complaint clauses require legal review before publication.
+## 9. Intellectual property
+The Worklio name, visual assets, software and app materials are protected by applicable law. Users receive a limited, non-exclusive, non-transferable right to use the app for legitimate personal or professional purposes, subject to these Terms.
 
-## 10. Governing law and disputes
-Mandatory consumer-protection rules and applicable law remain unaffected. The final governing-law and jurisdiction clause must be reviewed for international distribution.
+## 10. Suspension and termination
+The provider may take proportionate measures to restrict abusive or illegal use or protect service security, while respecting mandatory user rights. Users may stop using the app by uninstalling it and deleting local data; copies held by other participants may remain on their devices.
 
-## 11. Contact and items to complete
-Contact: adinatoma365@gmail.com. Before launch, complete provider identity and address, minimum age, collaboration rules, prices and commercial conditions, complaint and withdrawal procedures, and final legal review.
+## 11. Complaints and statutory rights
+Questions, requests and complaints: **adinatoma365@gmail.com**. Mandatory consumer rights and liabilities that cannot legally be excluded remain unaffected. The provider's complete details and geographic address must be displayed before public distribution.
+
+## 12. Changes
+These Terms may be updated when the app or law changes. Material changes should be communicated appropriately and renewed acceptance obtained where required.
+
+## 13. Required before publication
+Complete the provider's full legal name and geographic address; effective date; minimum age; complaint procedure; technical verification of the relay; Google UMP ad-consent mechanism; Google Play disclosures; and final legal review.
