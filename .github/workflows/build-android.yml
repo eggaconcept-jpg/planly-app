@@ -25,8 +25,13 @@ jobs:
       - name: Install dependencies
         run: flutter pub get
 
+      - name: Render Worklio icon asset
+        run: |
+          python3 -m pip install cairosvg
+          python3 -c "import cairosvg; cairosvg.svg2png(url='assets/worklio_icon.svg', write_to='assets/worklio_icon.png', output_width=1024, output_height=1024)"
+
       - name: Generate Worklio launcher icons
-        run: dart run launcher_icons
+        run: dart run flutter_launcher_icons
 
       - name: Analyze and test
         run: |
