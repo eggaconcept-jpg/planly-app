@@ -13,9 +13,9 @@ Worklio este o aplicație gratuită pentru organizarea sarcinilor și colaborare
 ## 3. Date și dispozitiv
 Proiectele și sarcinile sunt stocate local pe dispozitiv. Utilizatorul este responsabil să păstreze copii ale informațiilor importante. Dezinstalarea aplicației sau ștergerea datelor locale poate elimina copia de pe acel dispozitiv.
 
-## 4. Proiecte partajate și linkuri de invitație
-Partajarea folosește link/cod de invitație. Acesta trebuie transmis numai persoanelor autorizate și tratat ca o cheie de acces. Oricine obține linkul poate încerca să intre în proiect cât timp acesta este disponibil.
-Pentru sincronizare, aplicația transmite actualizări ale proiectului printr-o conexiune WebSocket securizată (WSS) către infrastructura relay Cloudflare, care le retransmite participanților. Nu promitem criptare end-to-end sau sincronizare peer-to-peer. Colaborarea depinde de conexiunea la internet și de disponibilitatea relay-ului. Pot exista întârzieri, întreruperi sau conflicte de actualizare.
+## 4. Partajarea întregului spațiu de lucru și linkuri de invitație
+Partajarea întregului spațiu de lucru folosește un singur link/cod de invitație. Linkul trebuie transmis numai persoanelor autorizate și tratat ca o cheie de acces. Oricine obține linkul primește drepturi complete asupra spațiului de lucru: poate vizualiza, adăuga, modifica și șterge sarcini personale și proiecte, inclusiv conținutul creat ulterior.
+Pentru sincronizare, aplicația transmite instantanee și actualizări ale întregului spațiu de lucru printr-o conexiune WebSocket securizată (WSS) către infrastructura relay Cloudflare, care le retransmite dispozitivelor conectate. Nu promitem criptare end-to-end, sincronizare peer-to-peer sau sincronizare offline. Colaborarea depinde de conexiunea la internet și de disponibilitatea relay-ului; cel puțin un participant trebuie să fie conectat pentru transmiterea actualizărilor. Pot exista întârzieri, întreruperi sau conflicte de actualizare.
 Fiecare dispozitiv poate păstra propria copie. Ștergerea unui proiect de pe un dispozitiv nu șterge automat copiile celorlalți participanți. Nu există backup central Worklio în versiunea descrisă.
 
 ## 5. Reguli de utilizare
