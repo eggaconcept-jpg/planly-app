@@ -406,8 +406,25 @@ class _PlannerHomePageState extends State<PlannerHomePage> {
       unawaited(_loadSharedProjects());
     });
     _initializeNotifications();
+    unawaited(_restoreWorkspaceConnection());
     _loadTasks();
     _loadSharedProjects();
+  }
+
+  Future<void> _restoreWorkspaceConnection() async {
+    if (await _database.getSetting('workspace_share_active') != '1') return;
+    final workspaceId = await _database.getOrCreateWorkspaceShareId();
+    final relay = await _database.getSetting('signaling_url') ?? defaultWorklioRelayUrl;
+    if (relay.isEmpty) return;
+    try {
+      await WorkspaceSyncService.instance.connect(
+        database: _database,
+        signalingUrl: relay,
+        workspaceId: workspaceId,
+      );
+    } catch (error) {
+      debugPrint('Worklio workspace reconnect failed: $error');
+    }
   }
 
   Future<void> _initializeNotifications() async {
