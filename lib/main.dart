@@ -102,12 +102,6 @@ class WorklioLogoMark extends StatelessWidget {
       width: size,
       height: size,
       fit: BoxFit.contain,
-      errorBuilder: (_, __, ___) => Image.asset(
-        'assets/worklio_logo.svg',
-        width: size,
-        height: size,
-        fit: BoxFit.contain,
-      ),
     ),
   );
 }
