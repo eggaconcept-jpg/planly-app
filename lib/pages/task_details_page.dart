@@ -128,8 +128,8 @@ class _TaskDetailsPageState extends State<TaskDetailsPage> {
                 const SizedBox(height: 22),
                 _sectionTitle(isRo ? 'Listă de verificare' : 'Checklist', isRo ? '${done}/${_subtasks.length} finalizate' : '${done}/${_subtasks.length} completed'),
                 if (_subtasks.isEmpty)
-                  const Padding(
-                    padding: EdgeInsets.symmetric(vertical: 12),
+                  Padding(
+                    padding: const EdgeInsets.symmetric(vertical: 12),
                     child: Text(isRo ? 'Împarte sarcina în pași mai mici.' : 'Break this task into smaller steps.'),
                   ),
                 ..._subtasks.map((item) {
@@ -165,9 +165,9 @@ class _TaskDetailsPageState extends State<TaskDetailsPage> {
                       child: TextField(
                         controller: _subtaskController,
                         textCapitalization: TextCapitalization.sentences,
-                        decoration: const InputDecoration(
+                        decoration: InputDecoration(
                           hintText: isRo ? 'Adaugă un pas...' : 'Add a step...',
-                          prefixIcon: Icon(Icons.add_task_rounded),
+                          prefixIcon: const Icon(Icons.add_task_rounded),
                         ),
                         onSubmitted: (_) => _addSubtask(),
                       ),
@@ -190,9 +190,9 @@ class _TaskDetailsPageState extends State<TaskDetailsPage> {
                         minLines: 1,
                         maxLines: 4,
                         textCapitalization: TextCapitalization.sentences,
-                        decoration: const InputDecoration(
+                        decoration: InputDecoration(
                           hintText: isRo ? 'Scrie un comentariu...' : 'Write a comment...',
-                          prefixIcon: Icon(Icons.chat_bubble_outline_rounded),
+                          prefixIcon: const Icon(Icons.chat_bubble_outline_rounded),
                         ),
                       ),
                     ),
@@ -205,8 +205,8 @@ class _TaskDetailsPageState extends State<TaskDetailsPage> {
                 ),
                 const SizedBox(height: 10),
                 if (_comments.isEmpty)
-                  const Padding(
-                    padding: EdgeInsets.symmetric(vertical: 12),
+                  Padding(
+                    padding: const EdgeInsets.symmetric(vertical: 12),
                     child: Text(isRo ? 'Nu există comentarii încă.' : 'No comments yet.'),
                   ),
                 ..._comments.map((comment) => Card(
@@ -250,9 +250,9 @@ class _TaskDetailsPageState extends State<TaskDetailsPage> {
                   ].join(' • ')),
                 )),
                 const SizedBox(height: 12),
-                const Text(
-                  isRo ? 'Comentariile, pașii și activitatea sunt stocate momentan pe acest dispozitiv. ' : 'Comments, checklist steps and activity are currently stored on this device. '
-                  isRo ? 'Acestea nu sunt încă sincronizate cu proiectul partajat.' : 'They are not yet included in shared-project live sync.',
+                Text(
+                  (isRo ? 'Comentariile, pașii și activitatea sunt stocate momentan pe acest dispozitiv. ' : 'Comments, checklist steps and activity are currently stored on this device. ') +
+                  (isRo ? 'Acestea nu sunt încă sincronizate cu proiectul partajat.' : 'They are not yet included in shared-project live sync.'),
                   style: TextStyle(color: Colors.grey, fontSize: 12),
                 ),
               ],
