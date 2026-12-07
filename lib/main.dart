@@ -1384,6 +1384,48 @@ class _PlannerHomePageState extends State<PlannerHomePage> {
     }
   }
 
+  Future<void> _editParticipantName() async {
+    final isRo = Localizations.localeOf(context).languageCode == 'ro';
+    final controller = TextEditingController(
+      text: await _database.getParticipantName() ?? '',
+    );
+    if (!mounted) {
+      controller.dispose();
+      return;
+    }
+    final name = await showDialog<String>(
+      context: context,
+      builder: (dialogContext) => AlertDialog(
+        title: Text(isRo ? 'Numele tău' : 'Your display name'),
+        content: TextField(
+          controller: controller,
+          autofocus: true,
+          textCapitalization: TextCapitalization.words,
+          decoration: InputDecoration(
+            hintText: isRo ? 'Cum te vor vedea ceilalți?' : 'How should others see you?',
+          ),
+          onSubmitted: (value) => Navigator.pop(dialogContext, value.trim()),
+        ),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.pop(dialogContext),
+            child: Text(isRo ? 'Anulează' : 'Cancel'),
+          ),
+          FilledButton(
+            onPressed: () => Navigator.pop(dialogContext, controller.text.trim()),
+            child: Text(isRo ? 'Salvează' : 'Save'),
+          ),
+        ],
+      ),
+    );
+    controller.dispose();
+    if (name == null || name.trim().isEmpty) return;
+    await _database.saveParticipantName(name.trim());
+    if (!mounted) return;
+    ScaffoldMessenger.of(context).showSnackBar(
+      SnackBar(content: Text(isRo ? 'Numele a fost salvat.' : 'Your name has been saved.')),
+    );
+  }
   Future<void> _showLanguagePicker() async {
     const languageNames = <String, String>{
       'ro': 'Română',
@@ -1602,8 +1644,12 @@ class _PlannerHomePageState extends State<PlannerHomePage> {
             ],
             icon: const Icon(Icons.more_vert),
           ),
-          const CircleAvatar(radius: 16, child: Icon(Icons.person_outline, size: 19)),
-          const SizedBox(width: 8),
+          IconButton(
+            tooltip: Localizations.localeOf(context).languageCode == 'ro' ? 'Numele participantului' : 'Participant name',
+            onPressed: _editParticipantName,
+            icon: const CircleAvatar(radius: 16, child: Icon(Icons.person_outline, size: 19)),
+          ),
+          const SizedBox(width: 4),
         ],
       ),
       body: SafeArea(
