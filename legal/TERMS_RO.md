@@ -1,38 +1,46 @@
-# Termeni și condiții Planly
-**Versiune de lucru 0.1 – proiect pentru revizuire, nu document final.**
-**Furnizor propus:** Toma Adina, persoană fizică, România.  
-**Contact:** adinatoma365@gmail.com  
-**Data intrării în vigoare:** de completat înainte de lansare.
+# Termeni și condiții Worklio
+**Versiune de lucru 0.2 — proiect pentru verificare juridică; nu publicați până la completarea identității și adresei operatorului.**  
+**Furnizor:** persoană fizică — numele legal complet și adresa geografică de contact trebuie completate înainte de publicare.  
+**Contact:** adinatina365@gmail.com  
+**Data intrării în vigoare:** [de completat]
 
-## 1. Acceptare și aplicabilitate
-Prin crearea unui cont și bifarea expresă a căsuței de acceptare, utilizatorul confirmă că a citit și acceptă acești Termeni. Politica de confidențialitate este o informare separată și nu reprezintă un consimțământ general pentru orice prelucrare.
+## 1. Acceptare
+Prin bifarea activă a căsuței de acceptare, utilizatorul confirmă că a citit și acceptă acești Termeni. Politica de confidențialitate este o informare separată; acceptarea Termenilor nu reprezintă consimțământ pentru publicitate personalizată sau alte prelucrări opționale. Opțiunile de consimțământ cerute de lege trebuie solicitate separat.
 
-## 2. Cont și securitate
-Utilizatorul trebuie să furnizeze o adresă de e-mail validă, să păstreze confidențialitatea credențialelor și să notifice prompt orice utilizare neautorizată. Utilizatorul răspunde pentru activitatea desfășurată prin contul său, în măsura permisă de lege.
+## 2. Serviciul
+Worklio este o aplicație gratuită pentru organizarea sarcinilor și colaborarea în proiecte. Funcțiile de bază nu necesită cont sau adresă de e-mail. În versiunea descrisă nu sunt oferite abonamente sau plăți în aplicație. Aplicația poate afișa reclame banner pe Android.
 
-## 3. Utilizarea serviciului
-Planly este o aplicație de planificare și colaborare. Utilizatorul nu trebuie să folosească serviciul în scopuri ilegale, să încalce drepturile altora, să încerce accesul neautorizat, să perturbe serviciul sau să încarce conținut ilegal ori malițios.
+## 3. Date și dispozitiv
+Proiectele și sarcinile sunt stocate local pe dispozitiv. Utilizatorul este responsabil să păstreze copii ale informațiilor importante. Dezinstalarea aplicației sau ștergerea datelor locale poate elimina copia de pe acel dispozitiv.
 
-## 4. Conținutul utilizatorului
-Utilizatorul păstrează drepturile asupra conținutului său și acordă numai permisiunile tehnice strict necesare găzduirii, sincronizării și afișării acestuia pentru funcționarea Planly. Utilizatorul trebuie să aibă dreptul de a încărca și partaja conținutul introdus.
+## 4. Proiecte partajate și linkuri de invitație
+Partajarea folosește link/cod de invitație. Acesta trebuie transmis numai persoanelor autorizate și tratat ca o cheie de acces. Oricine obține linkul poate încerca să intre în proiect cât timp acesta este disponibil.
+Pentru sincronizare, aplicația transmite actualizări ale proiectului printr-o conexiune WebSocket securizată (WSS) către infrastructura relay Cloudflare, care le retransmite participanților. Nu promitem criptare end-to-end sau sincronizare peer-to-peer. Colaborarea depinde de conexiunea la internet și de disponibilitatea relay-ului. Pot exista întârzieri, întreruperi sau conflicte de actualizare.
+Fiecare dispozitiv poate păstra propria copie. Ștergerea unui proiect de pe un dispozitiv nu șterge automat copiile celorlalți participanți. Nu există backup central Worklio în versiunea descrisă.
 
-## 5. Disponibilitate și modificări
-Serviciul poate fi actualizat, modificat sau temporar indisponibil pentru mentenanță, securitate ori motive tehnice. Înainte de lansare trebuie definite nivelurile de serviciu și modul de notificare a întreruperilor, fără a exclude drepturile legale ale consumatorilor.
+## 5. Reguli de utilizare
+Utilizatorii trebuie să respecte legea și drepturile celorlalți. Nu este permisă folosirea aplicației pentru activități ilegale, hărțuire, distribuirea de malware, acces neautorizat, perturbarea serviciului sau transmiterea de conținut pentru care utilizatorul nu are drepturi. Nu introduceți parole, date financiare sau date speciale (de exemplu informații medicale) în proiecte.
 
-## 6. Funcții plătite
-Dacă sunt introduse abonamente sau plăți, prețul total, moneda, perioada, reînnoirea automată, modalitatea de anulare, condițiile de rambursare și dreptul de retragere aplicabil vor fi afișate clar înainte de comandă și reglementate prin condiții suplimentare. Nu există încă prețuri sau promisiuni de abonament în acest proiect.
+## 6. Conținutul utilizatorului
+Utilizatorul păstrează drepturile asupra conținutului său. Prin partajarea unui proiect, autorizează transmiterea tehnică a conținutului către participanții proiectului și prin infrastructura relay, în măsura necesară funcționării colaborării. Utilizatorul trebuie să aibă dreptul să partajeze informațiile introduse și să informeze persoanele ale căror date le adaugă.
 
-## 7. Proprietate intelectuală
-Denumirea, elementele grafice, software-ul și materialele Planly sunt protejate în măsura prevăzută de lege. Termenii nu transferă utilizatorului drepturi asupra acestora, în afara dreptului limitat de utilizare a aplicației.
+## 7. Publicitate
+Versiunea Android poate afișa reclame furnizate prin Google Mobile Ads. Disponibilitatea și personalizarea reclamelor depind de setările tehnice și opțiunile de confidențialitate aplicabile. Consimțământul pentru publicitate personalizată, acolo unde este necesar, este separat de acceptarea acestor Termeni. Utilizatorii pot consulta Politica de confidențialitate pentru informații despre SDK și date.
 
-## 8. Suspendare și încetare
-Accesul poate fi suspendat în caz de încălcare gravă a termenilor, risc de securitate sau obligație legală, cu respectarea proporționalității și a drepturilor utilizatorului. Utilizatorul poate solicita închiderea contului prin mecanismul pus la dispoziție sau la adresa de contact.
+## 8. Disponibilitate și limitări
+Aplicația este furnizată fără promisiunea unei disponibilități neîntrerupte sau a păstrării permanente a datelor. Funcțiile de colaborare pot să nu funcționeze în anumite rețele sau când serviciul relay este indisponibil. Nu folosiți aplicația ca unic loc de păstrare pentru informații esențiale. Nimic din acești Termeni nu limitează drepturile legale obligatorii ale consumatorilor.
 
-## 9. Răspundere și drepturi legale
-Nicio prevedere nu exclude sau limitează drepturi ale consumatorilor ori răspunderi care nu pot fi excluse potrivit legii. Regimul final al răspunderii, garanțiilor și reclamațiilor trebuie revizuit juridic înainte de publicare.
+## 9. Proprietate intelectuală
+Denumirea Worklio, elementele grafice, software-ul și materialele aplicației sunt protejate de legislația aplicabilă. Utilizatorul primește un drept limitat, neexclusiv și netransferabil de utilizare a aplicației în scop personal sau profesional legitim, în limitele acestor Termeni.
 
-## 10. Legea aplicabilă și litigii
-Se aplică normele imperative relevante de protecție a consumatorilor și legislația aplicabilă. Clauza finală privind legea și instanțele competente trebuie verificată pentru distribuția internațională.
+## 10. Suspendare și încetare
+Furnizorul poate lua măsuri proporționale pentru a limita utilizarea abuzivă sau ilegală ori pentru a proteja securitatea serviciului, cu respectarea drepturilor obligatorii ale utilizatorilor. Utilizatorul poate înceta utilizarea prin ștergerea aplicației și a datelor locale; copiile altor participanți pot rămâne pe dispozitivele acestora.
 
-## 11. Contact și completări necesare
-Contact: adinatoma365@gmail.com. Înainte de lansare trebuie completate identitatea și adresa furnizorului, vârsta minimă, regulile pentru colaborare, prețurile și condițiile comerciale, procedura de reclamații și retragere, precum și verificarea juridică finală.
+## 11. Reclamații și drepturi legale
+Pentru întrebări, solicitări sau reclamații: **adinatoma365@gmail.com**. Drepturile obligatorii ale consumatorilor și răspunderile care nu pot fi excluse prin lege rămân neafectate. Datele complete ale furnizorului și adresa geografică trebuie afișate înainte de distribuția publică.
+
+## 12. Modificări
+Termenii pot fi actualizați când aplicația sau legea se schimbă. Modificările semnificative trebuie comunicate într-un mod adecvat și, când este necesar, trebuie solicitată o nouă acceptare.
+
+## 13. Elemente de completat înainte de publicare
+Numele legal complet și adresa geografică a furnizorului; data intrării în vigoare; vârsta minimă; procedura pentru reclamații; verificarea tehnică a relay-ului; mecanismul de consimțământ publicitar Google UMP; verificarea declarațiilor Google Play; revizuire juridică finală.
