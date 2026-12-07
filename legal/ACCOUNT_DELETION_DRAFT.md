@@ -1,5 +1,5 @@
 # Worklio — procedură internă pentru cereri GDPR și ștergerea datelor
-**Versiune 0.3 — procedură de lucru; trebuie testată și revizuită juridic înainte de lansare.**
+**Versiune 0.4 — procedură de lucru; trebuie testată și revizuită juridic înainte de lansare.**
 
 ## 1. Domeniu
 Worklio nu solicită cont și nu are un profil central de utilizator. Datele de proiect sunt păstrate local pe dispozitive, iar actualizările proiectelor partajate sunt transmise prin relay-ul Cloudflare. Prin urmare, procedura nu trebuie să promită ștergerea centralizată a unui cont sau eliminarea automată a tuturor copiilor.
