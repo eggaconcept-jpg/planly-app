@@ -35,9 +35,10 @@ flutter:
   assets:
     - assets/worklio_icon.svg
     - assets/worklio_logo.svg
+    - assets/worklio_logo_original.jpg
 
 flutter_launcher_icons:
-  image_path: assets/worklio_icon.png
+  image_path: assets/worklio_logo_original.jpg
   android:
     generate: true
   ios:
