@@ -1,6 +1,6 @@
-# Planly
+# Worklio
 
-Planly is a cross-platform task planner being built with Flutter for Android and iOS.
+Worklio is a cross-platform task planner being built with Flutter for Android and iOS.
 
 ## Current features
 
@@ -52,7 +52,7 @@ The app is designed to use free development tools and local-first storage. Realt
 
 ## Local reminders
 
-Planly can store a reminder time for a task and schedule a local notification on the device. Reminders are local to each device; they do not require a continuously running server.
+Worklio can store a reminder time for a task and schedule a local notification on the device. Reminders are local to each device; they do not require a continuously running server.
 
 The notification implementation uses `flutter_local_notifications`, `timezone`, and `flutter_local_timezone`. It requests notification permission on Android and iOS, schedules reminders in the device's time zone, restores future reminders when the app starts, and cancels reminders when a task is completed or deleted.
 
