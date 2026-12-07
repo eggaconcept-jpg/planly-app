@@ -1,11 +1,11 @@
 # Politica de confidențialitate Worklio
 **Versiune de lucru 0.2 — proiect pentru verificare tehnică și juridică; nu publicați ca document final până la completarea elementelor marcate.**  
-**Operator propus:** persoană fizică — identitatea completă legală și adresa geografică de contact trebuie completate înainte de distribuția publică.  
+**Operator:** Toma Adina, persoană fizică. Adresa geografică de contact trebuie completată înainte de distribuția publică.  
 **Contact pentru confidențialitate:** adinatoma365@gmail.com  
 **Data intrării în vigoare:** [de completat la publicare]
 
 ## 1. Cine este operatorul
-Operatorul este persoana fizică indicată mai sus. Înainte de publicare trebuie introduse numele legal complet și o adresă geografică la care operatorul poate fi contactat. Adresa de e-mail nu înlocuiește automat informațiile de identificare și contact cerute de legislația aplicabilă. Nu publicați această versiune cât timp câmpurile sunt incomplete.
+Operatorul este Toma Adina, persoană fizică. Înainte de publicare trebuie introdusă o adresă geografică la care operatorul poate fi contactat. Adresa de e-mail nu înlocuiește automat informațiile de identificare și contact cerute de legislația aplicabilă. Nu publicați această versiune cât timp câmpurile sunt incomplete.
 
 ## 2. Despre Worklio
 Worklio este o aplicație gratuită de planificare a sarcinilor și colaborare în proiecte. Versiunea descrisă nu solicită crearea unui cont și nu solicită o adresă de e-mail pentru funcțiile de bază. Nu sunt configurate abonamente sau plăți în aplicație.
