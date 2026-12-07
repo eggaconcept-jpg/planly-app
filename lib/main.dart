@@ -543,6 +543,12 @@ class _PlannerHomePageState extends State<PlannerHomePage> {
   }
 
   Widget _buildTaskCard(PlanlyTask task) {
+    final dates = task.scheduledDates;
+    final details = <String>[];
+    if (dates.isNotEmpty) details.add('Dates: ${dates.map(_dateLabel).join(', ')}');
+    if (task.assignedTo != null && task.assignedTo!.trim().isNotEmpty) {
+      details.add('Assigned to: ${task.assignedTo}');
+    }
     return Card(
       elevation: 0,
       margin: const EdgeInsets.only(bottom: 10),
@@ -552,17 +558,13 @@ class _PlannerHomePageState extends State<PlannerHomePage> {
         value: task.isDone,
         onChanged: (value) => _toggleTask(task, value ?? false),
         controlAffinity: ListTileControlAffinity.leading,
-        title: Text(
-          task.title,
-          style: TextStyle(
-            fontWeight: FontWeight.w600,
-            decoration: task.isDone ? TextDecoration.lineThrough : null,
-            color: task.isDone ? Colors.grey : null,
-          ),
-        ),
-        subtitle: task.dueAt == null
-            ? null
-            : Text('Due ${_dateLabel(task.dueAt!)}'),
+        title: Text(task.title, style: TextStyle(
+          fontWeight: FontWeight.w600,
+          decoration: task.isDone ? TextDecoration.lineThrough : null,
+          color: task.isDone ? Colors.grey : null,
+        )),
+        subtitle: details.isEmpty ? null : Text(details.join('\n')),
+        isThreeLine: details.length > 1,
         secondary: IconButton(
           tooltip: 'Delete task',
           icon: const Icon(Icons.delete_outline),
@@ -703,8 +705,7 @@ class _PlannerHomePageState extends State<PlannerHomePage> {
     final mondayOffset = firstDay.weekday - 1;
     final cellCount = ((mondayOffset + daysInMonth + 6) ~/ 7) * 7;
     final selectedTasks = _tasks.where((task) {
-      if (task.dueAt == null) return false;
-      return DateUtils.isSameDay(task.dueAt, _selectedDate);
+      return task.scheduledDates.any((date) => DateUtils.isSameDay(date, _selectedDate));
     }).toList();
 
     return ListView(
@@ -786,7 +787,7 @@ class _PlannerHomePageState extends State<PlannerHomePage> {
                     final isSelected = DateUtils.isSameDay(date, _selectedDate);
                     final isToday = DateUtils.isSameDay(date, DateTime.now());
                     final hasTasks = _tasks.any((task) =>
-                      task.dueAt != null && DateUtils.isSameDay(task.dueAt, date));
+                      task.scheduledDates.any((scheduled) => DateUtils.isSameDay(scheduled, date)));
                     return InkWell(
                       borderRadius: BorderRadius.circular(12),
                       onTap: () => setState(() => _selectedDate = date),
@@ -897,6 +898,34 @@ class _PlannerHomePageState extends State<PlannerHomePage> {
     await _loadSharedProjects();
   }
 
+  Future<void> _shareCompletePlan() async {
+    final relay = await _database.getSetting('signaling_url');
+    if (relay == null || relay.isEmpty) await _configureSignaling();
+    final configuredRelay = await _database.getSetting('signaling_url');
+    if (configuredRelay == null || configuredRelay.isEmpty) return;
+
+    var projectId = int.tryParse(await _database.getSetting('complete_plan_project_id') ?? '');
+    final projects = await _database.getSharedProjects();
+    if (projectId == null || !projects.any((project) => project['id'] == projectId)) {
+      projectId = await _database.addSharedProject('My complete plan');
+      await _database.saveSetting('complete_plan_project_id', projectId.toString());
+    }
+    final participantName = await _database.getParticipantName() ?? 'Plan owner';
+    await _database.replaceProjectTasksFromPlan(projectId, _tasks, participantName);
+    await _loadSharedProjects();
+    if (!mounted) return;
+    Navigator.of(context).push(MaterialPageRoute(
+      builder: (_) => SharedProjectPage(
+        database: _database,
+        projectId: projectId!,
+        projectName: 'My complete plan',
+      ),
+    ));
+    ScaffoldMessenger.of(context).showSnackBar(
+      const SnackBar(content: Text('All current personal tasks were copied into one shared plan. Invite others from the share icon.')),
+    );
+  }
+
   Future<void> _configureSignaling() async {
     final current = await _database.getSetting('signaling_url') ?? '';
     final controller = TextEditingController(text: current);
@@ -971,9 +1000,15 @@ class _PlannerHomePageState extends State<PlannerHomePage> {
         ),
         const SizedBox(height: 8),
         FilledButton.icon(
+          onPressed: _shareCompletePlan,
+          icon: const Icon(Icons.ios_share),
+          label: const Text('Share my complete plan'),
+        ),
+        const SizedBox(height: 8),
+        OutlinedButton.icon(
           onPressed: _createSharedProject,
           icon: const Icon(Icons.add),
-          label: const Text('Create project'),
+          label: const Text('Create separate project'),
         ),
         const SizedBox(height: 16),
         if (_sharedProjects.isEmpty)
