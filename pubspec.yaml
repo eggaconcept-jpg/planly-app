@@ -22,18 +22,22 @@ dependencies:
   app_links: ^6.4.1
   share_plus: ^13.3.1
   google_mobile_ads: ^9.2.0
+  flutter_svg: ^2.0.17
 
 dev_dependencies:
   flutter_test:
     sdk: flutter
   flutter_lints: ^5.0.0
-  launcher_icons: ^0.16.0
+  flutter_launcher_icons: ^0.14.4
 
 flutter:
   uses-material-design: true
+  assets:
+    - assets/worklio_icon.svg
+    - assets/worklio_logo.svg
 
-launcher_icons:
-  image_path: assets/worklio_icon.svg
+flutter_launcher_icons:
+  image_path: assets/worklio_icon.png
   android:
     generate: true
   ios:
