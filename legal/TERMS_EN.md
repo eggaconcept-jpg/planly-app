@@ -1,6 +1,6 @@
 # Worklio Terms and Conditions
 **Working version 0.2 — legal review draft; do not publish until the provider's identity and address are completed.**  
-**Provider:** an individual — full legal name and geographic contact address must be completed before publication.  
+**Provider:** Toma Adina, an individual. The geographic contact address must be completed before publication.  
 **Contact:** adinatina365@gmail.com  
 **Effective date:** [complete before publication]
 
