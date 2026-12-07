@@ -256,8 +256,7 @@ class _TaskDetailsPageState extends State<TaskDetailsPage> {
                 )),
                 const SizedBox(height: 12),
                 Text(
-                  (isRo ? 'Pentru sarcinile dintr-un spațiu partajat, pașii, comentariile și activitatea se sincronizează cu ceilalți membri. ' : 'For tasks in a shared workspace, checklist steps, comments and activity sync with other members. ') +
-                  (isRo ? 'Fișierele atașate rămân stocate local pe acest dispozitiv.' : 'Attached files remain stored locally on this device.'),
+                  isRo ? 'Pentru sarcinile dintr-un spațiu partajat, pașii, comentariile și activitatea se sincronizează cu ceilalți membri.' : 'For tasks in a shared workspace, checklist steps, comments and activity sync with other members.',
                   style: TextStyle(color: Colors.grey, fontSize: 12),
                 ),
               ],
