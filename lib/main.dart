@@ -506,7 +506,7 @@ class _PlannerHomePageState extends State<PlannerHomePage> {
                 TextField(
                   controller: assigneeController,
                   textCapitalization: TextCapitalization.words,
-                  decoration: const InputDecoration(labelText: isRo ? 'Responsabil (opțional)' : 'Assigned to (optional)', hintText: isRo ? 'Persoana responsabilă' : 'Person responsible'),
+                  decoration: InputDecoration(labelText: isRo ? 'Responsabil (opțional)' : 'Assigned to (optional)', hintText: isRo ? 'Persoana responsabilă' : 'Person responsible'),
                 ),
                 const SizedBox(height: 12),
                 TextField(
@@ -530,7 +530,7 @@ class _PlannerHomePageState extends State<PlannerHomePage> {
                 DropdownButtonFormField<String>(
                   value: selectedRecurrence,
                   decoration: const InputDecoration(labelText: isRo ? 'Repetare' : 'Repeat'),
-                  items: const [
+                  items: [
                     DropdownMenuItem(value: 'none', child: Text(isRo ? 'Nu se repetă' : 'Does not repeat')),
                     DropdownMenuItem(value: 'daily', child: Text(isRo ? 'Zilnic' : 'Every day')),
                     DropdownMenuItem(value: 'weekly', child: Text(isRo ? 'Săptămânal' : 'Every week')),
