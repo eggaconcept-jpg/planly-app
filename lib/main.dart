@@ -1222,7 +1222,7 @@ class _PlannerHomePageState extends State<PlannerHomePage> {
     return ListView(
       padding: const EdgeInsets.fromLTRB(20, 20, 20, 100),
       children: [
-        Text('TOGETHER IS BETTER',
+        Text(AppStrings.of(context).t('together'),
             style: Theme.of(context).textTheme.labelMedium?.copyWith(
               letterSpacing: 1.4,
               color: Theme.of(context).colorScheme.primary,
