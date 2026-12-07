@@ -26,6 +26,24 @@ void main() {
       expect(restored.reminderAt, reminderAt);
     });
 
+    test('stores completion independently for each scheduled date', () {
+      final day7 = DateTime.utc(2026, 12, 7);
+      final day8 = DateTime.utc(2026, 12, 8);
+      final day9 = DateTime.utc(2026, 12, 9);
+      final task = PlanlyTask(
+        title: 'Prepare weekly plan',
+        createdAt: DateTime.utc(2026, 12, 6),
+        dueDates: [day7, day8, day9],
+        completedDates: [day7],
+      );
+
+      final restored = PlanlyTask.fromMap(task.toMap());
+
+      expect(restored.isScheduledDateDone(day7), isTrue);
+      expect(restored.isScheduledDateDone(day8), isFalse);
+      expect(restored.isScheduledDateDone(day9), isFalse);
+    });
+
     test('copyWith updates completion state without changing title', () {
       final task = PlanlyTask(
         title: 'Call the team',
