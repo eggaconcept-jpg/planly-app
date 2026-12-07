@@ -7,6 +7,7 @@ import 'package:google_mobile_ads/google_mobile_ads.dart';
 import 'package:app_links/app_links.dart';
 import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:flutter_svg/flutter_svg.dart';
 import 'package:flutter/cupertino.dart';
 import 'package:share_plus/share_plus.dart';
@@ -519,6 +520,12 @@ class _PlannerHomePageState extends State<PlannerHomePage> {
     });
   }
 
+  Future<void> _toggleTaskDate(PlanlyTask task, DateTime date, bool isDone) async {
+    await _database.setTaskDateDone(task, date, isDone);
+    if (!mounted) return;
+    await _loadTasks();
+  }
+
   Future<void> _deleteTask(PlanlyTask task) async {
     if (task.id == null) return;
     await _database.deleteTask(task.id!);
@@ -545,32 +552,46 @@ class _PlannerHomePageState extends State<PlannerHomePage> {
 
   Widget _buildTaskCard(PlanlyTask task) {
     final dates = task.scheduledDates;
-    final details = <String>[];
-    if (dates.isNotEmpty) details.add('Dates: ${dates.map(_dateLabel).join(', ')}');
-    if (task.assignedTo != null && task.assignedTo!.trim().isNotEmpty) {
-      details.add('Assigned to: ${task.assignedTo}');
-    }
     return Card(
       elevation: 0,
       margin: const EdgeInsets.only(bottom: 10),
       color: task.isDone ? const Color(0xFFF4F5FA) : Colors.white,
       shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(18)),
-      child: CheckboxListTile(
-        value: task.isDone,
-        onChanged: (value) => _toggleTask(task, value ?? false),
-        controlAffinity: ListTileControlAffinity.leading,
-        title: Text(task.title, style: TextStyle(
-          fontWeight: FontWeight.w600,
-          decoration: task.isDone ? TextDecoration.lineThrough : null,
-          color: task.isDone ? Colors.grey : null,
-        )),
-        subtitle: details.isEmpty ? null : Text(details.join('\n')),
-        isThreeLine: details.length > 1,
-        secondary: IconButton(
-          tooltip: 'Delete task',
-          icon: const Icon(Icons.delete_outline),
-          onPressed: () => _deleteTask(task),
-        ),
+      child: Column(
+        children: [
+          ListTile(
+            title: Text(task.title, style: TextStyle(
+              fontWeight: FontWeight.w700,
+              decoration: task.isDone ? TextDecoration.lineThrough : null,
+              color: task.isDone ? Colors.grey : null,
+            )),
+            subtitle: task.assignedTo == null || task.assignedTo!.trim().isEmpty
+                ? null
+                : Text('Assigned to: ${task.assignedTo}'),
+            trailing: IconButton(
+              tooltip: 'Delete task',
+              icon: const Icon(Icons.delete_outline),
+              onPressed: () => _deleteTask(task),
+            ),
+          ),
+          if (dates.isEmpty)
+            CheckboxListTile(
+              dense: true,
+              value: task.isDone,
+              onChanged: (value) => _toggleTask(task, value ?? false),
+              title: const Text('Completed'),
+              controlAffinity: ListTileControlAffinity.leading,
+            )
+          else
+            ...dates.map((date) => CheckboxListTile(
+              dense: true,
+              value: task.isScheduledDateDone(date),
+              onChanged: (value) => _toggleTaskDate(task, date, value ?? false),
+              title: Text(_dateLabel(date)),
+              controlAffinity: ListTileControlAffinity.leading,
+              subtitle: const Text('Mark this day separately'),
+            )),
+        ],
       ),
     );
   }
@@ -1289,27 +1310,85 @@ class _SharedProjectPageState extends State<SharedProjectPage> {
     }
   }
 
-  Future<void> _shareProject() async {
-    final shareId = await widget.database.getProjectShareId(widget.projectId);
-    final relay = await widget.database.getSetting('signaling_url');
-    if (shareId == null) return;
-    if (relay == null || relay.isEmpty) {
+  Future<String?> _askForRelayAddress() async {
+    final current = await widget.database.getSetting('signaling_url') ?? '';
+    final controller = TextEditingController(text: current);
+    final value = await showDialog<String>(
+      context: context,
+      builder: (context) => AlertDialog(
+        title: const Text('Enable project sharing'),
+        content: Column(
+          mainAxisSize: MainAxisSize.min,
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            const Text('Worklio needs its connection-service address before it can create working invitations. Enter the HTTPS Worker address supplied after the connection service is deployed.'),
+            const SizedBox(height: 12),
+            TextField(
+              controller: controller,
+              keyboardType: TextInputType.url,
+              decoration: const InputDecoration(hintText: 'https://your-worker.workers.dev'),
+            ),
+          ],
+        ),
+        actions: [
+          TextButton(onPressed: () => Navigator.pop(context), child: const Text('Cancel')),
+          FilledButton(onPressed: () => Navigator.pop(context, controller.text.trim()), child: const Text('Save and continue')),
+        ],
+      ),
+    );
+    controller.dispose();
+    if (value == null || value.isEmpty) return null;
+    final uri = Uri.tryParse(value);
+    if (uri == null || uri.scheme != 'https' || uri.host.isEmpty) {
       if (mounted) {
         ScaffoldMessenger.of(context).showSnackBar(
-          const SnackBar(content: Text('Set up the connection service before inviting participants.')),
+          const SnackBar(content: Text('Enter a valid HTTPS Worker address.')),
         );
       }
-      return;
+      return null;
     }
+    final address = '${uri.scheme}://${uri.authority}';
+    await widget.database.saveSetting('signaling_url', address);
+    return address;
+  }
+
+  Future<void> _shareProject() async {
+    final shareId = await widget.database.getProjectShareId(widget.projectId);
+    if (shareId == null) return;
+    var relay = await widget.database.getSetting('signaling_url');
+    if (relay == null || relay.isEmpty) relay = await _askForRelayAddress();
+    if (relay == null || relay.isEmpty || !mounted) return;
     final link = Uri(
       scheme: 'worklio',
       host: 'join',
       pathSegments: [shareId],
       queryParameters: {'name': widget.projectName, 'relay': relay},
     );
-    await SharePlus.instance.share(
-      ShareParams(text: 'Join my Worklio project: $link'),
-    );
+    try {
+      await SharePlus.instance.share(
+        ShareParams(text: 'Join my Worklio project: $link'),
+      );
+    } catch (error) {
+      if (mounted) {
+        await showDialog<void>(
+          context: context,
+          builder: (context) => AlertDialog(
+            title: const Text('Invitation link'),
+            content: SelectableText(link.toString()),
+            actions: [
+              TextButton(
+                onPressed: () async {
+                  await Clipboard.setData(ClipboardData(text: link.toString()));
+                  if (context.mounted) Navigator.pop(context);
+                },
+                child: const Text('Copy link'),
+              ),
+              FilledButton(onPressed: () => Navigator.pop(context), child: const Text('Close')),
+            ],
+          ),
+        );
+      }
+    }
   }
 
   Future<String?> _askForName() async {
@@ -1444,6 +1523,14 @@ class _SharedProjectPageState extends State<SharedProjectPage> {
     await _broadcastSnapshot();
   }
 
+  Future<void> _toggleTaskDate(Map<String, Object?> task, DateTime date, bool done) async {
+    final name = _participantName;
+    if (name == null) return;
+    await widget.database.setProjectTaskDateDone(task['id'] as int, date, done, name);
+    await _loadTasks();
+    await _broadcastSnapshot();
+  }
+
   Future<void> _changeName() async {
     final controller = TextEditingController(text: _participantName ?? '');
     final name = await showDialog<String>(
@@ -1542,49 +1629,69 @@ class _SharedProjectPageState extends State<SharedProjectPage> {
                                 .whereType<String>().map(DateTime.parse));
                           } catch (_) {}
                         }
+                        final rawCompleted = task['completed_dates'] as String?;
+                        final completedDates = <DateTime>[];
+                        if (rawCompleted != null && rawCompleted.isNotEmpty) {
+                          try {
+                            completedDates.addAll((jsonDecode(rawCompleted) as List)
+                                .whereType<String>().map(DateTime.parse));
+                          } catch (_) {}
+                        }
                         return Card(
                           elevation: 0,
                           margin: const EdgeInsets.only(bottom: 10),
-                          child: CheckboxListTile(
-                            value: done,
-                            onChanged: (value) => _toggleTask(task, value ?? false),
-                            controlAffinity: ListTileControlAffinity.leading,
-                            title: Text(
-                              task['title'] as String,
-                              style: TextStyle(
-                                fontWeight: FontWeight.w600,
-                                decoration: done ? TextDecoration.lineThrough : null,
+                          child: Column(
+                            children: [
+                              ListTile(
+                                title: Text(
+                                  task['title'] as String,
+                                  style: TextStyle(
+                                    fontWeight: FontWeight.w700,
+                                    decoration: done ? TextDecoration.lineThrough : null,
+                                  ),
+                                ),
+                                subtitle: Column(
+                                  crossAxisAlignment: CrossAxisAlignment.start,
+                                  children: [
+                                    if (creator != null && creator.isNotEmpty) Text('Added by $creator'),
+                                    if (assignee != null && assignee.isNotEmpty) Text('Assigned to $assignee'),
+                                    if (done && completer != null && completer.isNotEmpty)
+                                      Text('All dates completed by $completer',
+                                        style: TextStyle(color: Theme.of(context).colorScheme.primary, fontWeight: FontWeight.w700)),
+                                  ],
+                                ),
+                                trailing: IconButton(
+                                  tooltip: 'Delete task',
+                                  icon: const Icon(Icons.delete_outline),
+                                  onPressed: () async {
+                                    await widget.database.deleteProjectTask(task['id'] as int);
+                                    await _loadTasks();
+                                    await _broadcastSnapshot();
+                                  },
+                                ),
                               ),
-                            ),
-                            subtitle: Padding(
-                              padding: const EdgeInsets.only(top: 5),
-                              child: Column(
-                                crossAxisAlignment: CrossAxisAlignment.start,
-                                children: [
-                                  if (creator != null && creator.isNotEmpty)
-                                    Text('Added by $creator'),
-                                  if (assignee != null && assignee.isNotEmpty)
-                                    Text('Assigned to $assignee'),
-                                  if (scheduledDates.isNotEmpty)
-                                    Text('Dates: ${scheduledDates.map((date) => '${date.day}/${date.month}').join(', ')}'),
-                                  if (done && completer != null && completer.isNotEmpty)
-                                    Text('Completed by $completer',
-                                      style: TextStyle(
-                                        color: Theme.of(context).colorScheme.primary,
-                                        fontWeight: FontWeight.w700,
-                                      )),
-                                ],
-                              ),
-                            ),
-                            secondary: IconButton(
-                              tooltip: 'Delete task',
-                              icon: const Icon(Icons.delete_outline),
-                              onPressed: () async {
-                                await widget.database.deleteProjectTask(task['id'] as int);
-                                await _loadTasks();
-                                await _broadcastSnapshot();
-                              },
-                            ),
+                              if (scheduledDates.isEmpty)
+                                CheckboxListTile(
+                                  dense: true,
+                                  value: done,
+                                  onChanged: (value) => _toggleTask(task, value ?? false),
+                                  title: const Text('Completed'),
+                                  controlAffinity: ListTileControlAffinity.leading,
+                                )
+                              else
+                                ...scheduledDates.map((date) {
+                                  final dateDone = completedDates.any((item) =>
+                                    item.year == date.year && item.month == date.month && item.day == date.day);
+                                  return CheckboxListTile(
+                                    dense: true,
+                                    value: dateDone,
+                                    onChanged: (value) => _toggleTaskDate(task, date, value ?? false),
+                                    title: Text('${date.day}/${date.month}/${date.year}'),
+                                    subtitle: const Text('Mark this day separately'),
+                                    controlAffinity: ListTileControlAffinity.leading,
+                                  );
+                                }),
+                            ],
                           ),
                         );
                       }),
