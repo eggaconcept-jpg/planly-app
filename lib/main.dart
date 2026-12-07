@@ -343,42 +343,73 @@ class _PlannerHomePageState extends State<PlannerHomePage> {
   Future<void> _addTask() async {
     final titleController = TextEditingController();
     final assigneeController = TextEditingController();
+    final categoryController = TextEditingController();
+    var selectedPriority = 'normal';
+    var selectedRecurrence = 'none';
     final details = await showDialog<Map<String, String>>(
       context: context,
       builder: (context) => AlertDialog(
         title: const Text('New task'),
-        content: Column(
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            TextField(
-              controller: titleController,
-              autofocus: true,
-              textCapitalization: TextCapitalization.sentences,
-              decoration: const InputDecoration(
-                labelText: 'Task',
-                hintText: 'What needs to be done?',
-              ),
+        content: StatefulBuilder(
+          builder: (context, updateDialog) => SingleChildScrollView(
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                TextField(
+                  controller: titleController,
+                  autofocus: true,
+                  textCapitalization: TextCapitalization.sentences,
+                  decoration: const InputDecoration(labelText: 'Task', hintText: 'What needs to be done?'),
+                ),
+                const SizedBox(height: 12),
+                TextField(
+                  controller: assigneeController,
+                  textCapitalization: TextCapitalization.words,
+                  decoration: const InputDecoration(labelText: 'Assigned to (optional)', hintText: 'Person responsible'),
+                ),
+                const SizedBox(height: 12),
+                TextField(
+                  controller: categoryController,
+                  textCapitalization: TextCapitalization.sentences,
+                  decoration: const InputDecoration(labelText: 'Category (optional)', hintText: 'Work, Home, Personal...'),
+                ),
+                const SizedBox(height: 12),
+                DropdownButtonFormField<String>(
+                  value: selectedPriority,
+                  decoration: const InputDecoration(labelText: 'Priority'),
+                  items: const [
+                    DropdownMenuItem(value: 'low', child: Text('Low')),
+                    DropdownMenuItem(value: 'normal', child: Text('Normal')),
+                    DropdownMenuItem(value: 'high', child: Text('High')),
+                    DropdownMenuItem(value: 'urgent', child: Text('Urgent')),
+                  ],
+                  onChanged: (value) => updateDialog(() => selectedPriority = value ?? 'normal'),
+                ),
+                const SizedBox(height: 12),
+                DropdownButtonFormField<String>(
+                  value: selectedRecurrence,
+                  decoration: const InputDecoration(labelText: 'Repeat'),
+                  items: const [
+                    DropdownMenuItem(value: 'none', child: Text('Does not repeat')),
+                    DropdownMenuItem(value: 'daily', child: Text('Every day')),
+                    DropdownMenuItem(value: 'weekly', child: Text('Every week')),
+                    DropdownMenuItem(value: 'monthly', child: Text('Every month')),
+                  ],
+                  onChanged: (value) => updateDialog(() => selectedRecurrence = value ?? 'none'),
+                ),
+              ],
             ),
-            const SizedBox(height: 12),
-            TextField(
-              controller: assigneeController,
-              textCapitalization: TextCapitalization.words,
-              decoration: const InputDecoration(
-                labelText: 'Assigned to (optional)',
-                hintText: 'Person responsible',
-              ),
-            ),
-          ],
+          ),
         ),
         actions: [
-          TextButton(
-            onPressed: () => Navigator.pop(context),
-            child: const Text('Cancel'),
-          ),
+          TextButton(onPressed: () => Navigator.pop(context), child: const Text('Cancel')),
           FilledButton(
             onPressed: () => Navigator.pop(context, {
               'title': titleController.text.trim(),
               'assignedTo': assigneeController.text.trim(),
+              'category': categoryController.text.trim(),
+              'priority': selectedPriority,
+              'recurrence': selectedRecurrence,
             }),
             child: const Text('Continue'),
           ),
@@ -387,10 +418,14 @@ class _PlannerHomePageState extends State<PlannerHomePage> {
     );
     titleController.dispose();
     assigneeController.dispose();
+    categoryController.dispose();
 
     final title = details?['title'] ?? '';
     if (title.isEmpty || !mounted) return;
     final assignedTo = (details?['assignedTo'] ?? '').trim();
+    final category = (details?['category'] ?? '').trim();
+    final priority = details?['priority'] ?? 'normal';
+    final recurrence = details?['recurrence'] ?? 'none';
 
     final dueDates = <DateTime>[];
     var chooseAnother = await showDialog<bool>(
@@ -432,6 +467,33 @@ class _PlannerHomePageState extends State<PlannerHomePage> {
       ) ?? false;
     }
 
+    DateTime? recurrenceEnd;
+    if (recurrence != 'none' && dueDates.isNotEmpty) {
+      final starts = List<DateTime>.from(dueDates);
+      dueDates.clear();
+      final end = DateUtils.dateOnly(DateTime.now().add(const Duration(days: 90)));
+      for (final start in starts) {
+        var current = DateUtils.dateOnly(start);
+        while (!current.isAfter(end)) {
+          if (!dueDates.any((item) => DateUtils.isSameDay(item, current))) {
+            dueDates.add(current);
+          }
+          if (recurrence == 'daily') {
+            current = current.add(const Duration(days: 1));
+          } else if (recurrence == 'weekly') {
+            current = current.add(const Duration(days: 7));
+          } else {
+            final nextMonth = current.month == 12
+                ? DateTime(current.year + 1, 1, current.day)
+                : DateTime(current.year, current.month + 1, current.day);
+            current = nextMonth;
+          }
+        }
+      }
+      dueDates.sort();
+      recurrenceEnd = end;
+    }
+
     DateTime? reminderAt;
     if (dueDates.isNotEmpty && mounted) {
       final wantsReminder = await showDialog<bool>(
@@ -470,6 +532,10 @@ class _PlannerHomePageState extends State<PlannerHomePage> {
       dueDates: dueDates,
       reminderAt: reminderAt,
       assignedTo: assignedTo.isEmpty ? null : assignedTo,
+      category: category,
+      priority: priority,
+      recurrence: recurrence,
+      recurrenceEnd: recurrenceEnd,
     );
     if (task.id != null && task.reminderAt != null) {
       final permissionGranted = await NotificationService.instance.requestPermission();
@@ -567,9 +633,20 @@ class _PlannerHomePageState extends State<PlannerHomePage> {
               decoration: task.isDone ? TextDecoration.lineThrough : null,
               color: task.isDone ? Colors.grey : null,
             )),
-            subtitle: task.assignedTo == null || task.assignedTo!.trim().isEmpty
+            subtitle: (task.assignedTo == null || task.assignedTo!.trim().isEmpty) &&
+                    task.category.isEmpty && task.priority == 'normal' && task.recurrence == 'none'
                 ? null
-                : Text('Assigned to: ${task.assignedTo}'),
+                : Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      if (task.assignedTo != null && task.assignedTo!.trim().isNotEmpty)
+                        Text('Assigned to: ${task.assignedTo}'),
+                      if (task.category.isNotEmpty) Text('Category: ${task.category}'),
+                      Text('Priority: ${task.priority[0].toUpperCase()}${task.priority.substring(1)}'),
+                      if (task.recurrence != 'none')
+                        Text('Repeats: ${task.recurrence} until ${task.recurrenceEnd == null ? '90-day plan' : _dateLabel(task.recurrenceEnd!)}'),
+                    ],
+                  ),
             trailing: IconButton(
               tooltip: 'Delete task',
               icon: const Icon(Icons.delete_outline),
