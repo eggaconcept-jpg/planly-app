@@ -671,6 +671,97 @@ class _PlannerHomePageState extends State<PlannerHomePage> {
     });
   }
 
+  Future<void> _editTask(PlanlyTask task) async {
+    final isRo = Localizations.localeOf(context).languageCode == 'ro';
+    final titleController = TextEditingController(text: task.title);
+    final assigneeController = TextEditingController(text: task.assignedTo ?? '');
+    final categoryController = TextEditingController(text: task.category);
+    var priority = task.priority;
+    final result = await showDialog<Map<String, String>>(
+      context: context,
+      builder: (dialogContext) => StatefulBuilder(
+        builder: (dialogContext, updateDialog) => AlertDialog(
+          title: Text(isRo ? 'Editează sarcina' : 'Edit task'),
+          content: SingleChildScrollView(
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                TextField(
+                  controller: titleController,
+                  autofocus: true,
+                  textCapitalization: TextCapitalization.sentences,
+                  decoration: InputDecoration(labelText: isRo ? 'Denumire' : 'Task title'),
+                ),
+                const SizedBox(height: 12),
+                TextField(
+                  controller: assigneeController,
+                  textCapitalization: TextCapitalization.words,
+                  decoration: InputDecoration(labelText: isRo ? 'Responsabil' : 'Assigned to'),
+                ),
+                const SizedBox(height: 12),
+                TextField(
+                  controller: categoryController,
+                  textCapitalization: TextCapitalization.sentences,
+                  decoration: InputDecoration(labelText: isRo ? 'Categorie' : 'Category'),
+                ),
+                const SizedBox(height: 12),
+                DropdownButtonFormField<String>(
+                  value: priority,
+                  decoration: InputDecoration(labelText: isRo ? 'Prioritate' : 'Priority'),
+                  items: [
+                    DropdownMenuItem(value: 'low', child: Text(isRo ? 'Scăzută' : 'Low')),
+                    DropdownMenuItem(value: 'normal', child: Text(isRo ? 'Normală' : 'Normal')),
+                    DropdownMenuItem(value: 'high', child: Text(isRo ? 'Ridicată' : 'High')),
+                    DropdownMenuItem(value: 'urgent', child: Text(isRo ? 'Urgentă' : 'Urgent')),
+                  ],
+                  onChanged: (value) => updateDialog(() => priority = value ?? 'normal'),
+                ),
+              ],
+            ),
+          ),
+          actions: [
+            TextButton(
+              onPressed: () => Navigator.pop(dialogContext),
+              child: Text(isRo ? 'Anulează' : 'Cancel'),
+            ),
+            FilledButton(
+              onPressed: () => Navigator.pop(dialogContext, {
+                'title': titleController.text.trim(),
+                'assignedTo': assigneeController.text.trim(),
+                'category': categoryController.text.trim(),
+                'priority': priority,
+              }),
+              child: Text(isRo ? 'Salvează' : 'Save'),
+            ),
+          ],
+        ),
+      ),
+    );
+    titleController.dispose();
+    assigneeController.dispose();
+    categoryController.dispose();
+    if (result == null || !mounted) return;
+    final title = result['title'] ?? '';
+    if (title.isEmpty) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(content: Text(isRo ? 'Denumirea nu poate fi goală.' : 'Task title cannot be empty.')),
+      );
+      return;
+    }
+    final updated = task.copyWith(
+      title: title,
+      assignedTo: result['assignedTo'],
+      clearAssignedTo: (result['assignedTo'] ?? '').isEmpty,
+      category: result['category'] ?? '',
+      priority: result['priority'] ?? task.priority,
+    );
+    await _database.updateTask(updated);
+    if (!mounted) return;
+    setState(() {
+      _tasks = _tasks.map((item) => item.id == task.id ? updated : item).toList();
+    });
+  }
+
   Future<void> _toggleTask(PlanlyTask task, bool isDone) async {
     final updated = task.copyWith(isDone: isDone);
     await _database.updateTask(updated);
@@ -759,10 +850,20 @@ class _PlannerHomePageState extends State<PlannerHomePage> {
                         Text('Repeats: ${task.recurrence} until ${task.recurrenceEnd == null ? '90-day plan' : _dateLabel(task.recurrenceEnd!)}'),
                     ],
                   ),
-            trailing: IconButton(
-              tooltip: 'Delete task',
-              icon: const Icon(Icons.delete_outline),
-              onPressed: () => _deleteTask(task),
+            trailing: Row(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                IconButton(
+                  tooltip: Localizations.localeOf(context).languageCode == 'ro' ? 'Editează' : 'Edit task',
+                  icon: const Icon(Icons.edit_outlined),
+                  onPressed: () => _editTask(task),
+                ),
+                IconButton(
+                  tooltip: Localizations.localeOf(context).languageCode == 'ro' ? 'Șterge' : 'Delete task',
+                  icon: const Icon(Icons.delete_outline),
+                  onPressed: () => _deleteTask(task),
+                ),
+              ],
             ),
           ),
           if (dates.isEmpty)
