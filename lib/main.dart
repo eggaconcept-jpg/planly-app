@@ -762,7 +762,7 @@ class _PlannerHomePageState extends State<PlannerHomePage> {
         ),
         const SizedBox(height: 8),
         Text(
-          'Make room for\nwhat matters.',
+          AppStrings.of(context).t('make_room'),
           style: Theme.of(context).textTheme.headlineLarge?.copyWith(
                 fontWeight: FontWeight.w800,
                 height: 1.08,
@@ -785,7 +785,7 @@ class _PlannerHomePageState extends State<PlannerHomePage> {
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-                    const Text(
+                    Text(
                       AppStrings.of(context).t('your_progress'),
                       style: TextStyle(
                         color: Colors.white70,
@@ -1020,11 +1020,11 @@ class _PlannerHomePageState extends State<PlannerHomePage> {
         ),
         const SizedBox(height: 8),
         if (selectedTasks.isEmpty)
-          const Card(
+          Card(
             elevation: 0,
             child: Padding(
-              padding: EdgeInsets.all(22),
-              child: Center(child: Text('No tasks scheduled for this day.')),
+              padding: const EdgeInsets.all(22),
+              child: Center(child: Text(AppStrings.of(context).t('no_tasks_today'))),
             ),
           )
         else
@@ -1057,7 +1057,7 @@ class _PlannerHomePageState extends State<PlannerHomePage> {
           onSubmitted: (value) => Navigator.pop(context, value.trim()),
         ),
         actions: [
-          TextButton(onPressed: () => Navigator.pop(context), child: const Text('Cancel')),
+          TextButton(onPressed: () => Navigator.pop(context), child: Text(AppStrings.of(context).t('cancel'))),
           FilledButton(
             onPressed: () => Navigator.pop(context, controller.text.trim()),
             child: Text(AppStrings.of(context).t('create')),
