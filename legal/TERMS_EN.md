@@ -1,5 +1,5 @@
 # Worklio Terms and Conditions
-**Working version 0.2 — legal review draft; do not publish until the provider's identity and address are completed.**  
+**Working version 0.3 — legal review draft; do not publish until the provider's identity and address are completed.**  
 **Provider:** Toma Adina, an individual. The geographic contact address must be completed before publication.  
 **Contact:** adinatina365@gmail.com  
 **Effective date:** [complete before publication]
@@ -43,4 +43,4 @@ Questions, requests and complaints: **adinatoma365@gmail.com**. Mandatory consum
 These Terms may be updated when the app or law changes. Material changes should be communicated appropriately and renewed acceptance obtained where required.
 
 ## 13. Required before publication
-Complete the provider's full legal name and geographic address; effective date; minimum age; complaint procedure; technical verification of the relay; Google UMP ad-consent mechanism; Google Play disclosures; and final legal review.
+Complete the provider's full legal name and geographic address; effective date; minimum age; complaint procedure; technical verification of the relay; configure and test the Google UMP message in AdMob; Google Play disclosures; and final legal review.
