@@ -337,19 +337,34 @@ class _PlannerHomePageState extends State<PlannerHomePage> {
   }
 
   Future<void> _addTask() async {
-    final controller = TextEditingController();
-    final title = await showDialog<String>(
+    final titleController = TextEditingController();
+    final assigneeController = TextEditingController();
+    final details = await showDialog<Map<String, String>>(
       context: context,
       builder: (context) => AlertDialog(
         title: const Text('New task'),
-        content: TextField(
-          controller: controller,
-          autofocus: true,
-          textCapitalization: TextCapitalization.sentences,
-          decoration: const InputDecoration(
-            hintText: 'What needs to be done?',
-          ),
-          onSubmitted: (value) => Navigator.pop(context, value.trim()),
+        content: Column(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            TextField(
+              controller: titleController,
+              autofocus: true,
+              textCapitalization: TextCapitalization.sentences,
+              decoration: const InputDecoration(
+                labelText: 'Task',
+                hintText: 'What needs to be done?',
+              ),
+            ),
+            const SizedBox(height: 12),
+            TextField(
+              controller: assigneeController,
+              textCapitalization: TextCapitalization.words,
+              decoration: const InputDecoration(
+                labelText: 'Assigned to (optional)',
+                hintText: 'Person responsible',
+              ),
+            ),
+          ],
         ),
         actions: [
           TextButton(
@@ -357,82 +372,90 @@ class _PlannerHomePageState extends State<PlannerHomePage> {
             child: const Text('Cancel'),
           ),
           FilledButton(
-            onPressed: () => Navigator.pop(context, controller.text.trim()),
+            onPressed: () => Navigator.pop(context, {
+              'title': titleController.text.trim(),
+              'assignedTo': assigneeController.text.trim(),
+            }),
             child: const Text('Continue'),
           ),
         ],
       ),
     );
-    controller.dispose();
+    titleController.dispose();
+    assigneeController.dispose();
 
-    if (title == null || title.isEmpty || !mounted) return;
+    final title = details?['title'] ?? '';
+    if (title.isEmpty || !mounted) return;
+    final assignedTo = (details?['assignedTo'] ?? '').trim();
 
-    final addDueDate = await showDialog<bool>(
+    final dueDates = <DateTime>[];
+    var chooseAnother = await showDialog<bool>(
       context: context,
       builder: (context) => AlertDialog(
-        title: const Text('Add a due date?'),
-        content: const Text('Would you like to schedule this task in your calendar?'),
+        title: const Text('Schedule this task?'),
+        content: const Text('You can assign this task to several days in your calendar.'),
         actions: [
-          TextButton(
-            onPressed: () => Navigator.pop(context, false),
-            child: const Text('Not now'),
-          ),
-          FilledButton(
-            onPressed: () => Navigator.pop(context, true),
-            child: const Text('Choose date'),
-          ),
+          TextButton(onPressed: () => Navigator.pop(context, false), child: const Text('No dates')),
+          FilledButton(onPressed: () => Navigator.pop(context, true), child: const Text('Choose days')),
         ],
       ),
-    );
+    ) ?? false;
 
-    DateTime? dueAt;
-    DateTime? reminderAt;
-    if (addDueDate == true && mounted) {
-      dueAt = await showDatePicker(
+    while (chooseAnother && mounted) {
+      final picked = await showDatePicker(
         context: context,
-        initialDate: _selectedDate,
+        initialDate: dueDates.isEmpty ? _selectedDate : dueDates.last.add(const Duration(days: 1)),
         firstDate: DateTime(2020),
         lastDate: DateTime(2100),
       );
-      if (dueAt != null && mounted) {
-        final wantsReminder = await showDialog<bool>(
+      if (picked == null) break;
+      final date = DateUtils.dateOnly(picked);
+      if (!dueDates.any((item) => DateUtils.isSameDay(item, date))) {
+        dueDates.add(date);
+        dueDates.sort();
+      }
+      if (!mounted) break;
+      chooseAnother = await showDialog<bool>(
+        context: context,
+        builder: (context) => AlertDialog(
+          title: const Text('Add another day?'),
+          content: Text('${dueDates.length} day(s) selected. You can add more dates or finish.'),
+          actions: [
+            TextButton(onPressed: () => Navigator.pop(context, false), child: const Text('Done')),
+            FilledButton(onPressed: () => Navigator.pop(context, true), child: const Text('Add another day')),
+          ],
+        ),
+      ) ?? false;
+    }
+
+    DateTime? reminderAt;
+    if (dueDates.isNotEmpty && mounted) {
+      final wantsReminder = await showDialog<bool>(
+        context: context,
+        builder: (context) => AlertDialog(
+          title: const Text('Set a reminder?'),
+          content: const Text('Choose a time for the first scheduled day.'),
+          actions: [
+            TextButton(onPressed: () => Navigator.pop(context, false), child: const Text('No reminder')),
+            FilledButton(onPressed: () => Navigator.pop(context, true), child: const Text('Choose time')),
+          ],
+        ),
+      );
+      if (wantsReminder == true && mounted) {
+        final reminderTime = await showTimePicker(
           context: context,
-          builder: (context) => AlertDialog(
-            title: const Text('Set a reminder?'),
-            content: const Text('Choose a time to receive a notification on this device.'),
-            actions: [
-              TextButton(
-                onPressed: () => Navigator.pop(context, false),
-                child: const Text('No reminder'),
-              ),
-              FilledButton(
-                onPressed: () => Navigator.pop(context, true),
-                child: const Text('Choose time'),
-              ),
-            ],
-          ),
+          initialTime: const TimeOfDay(hour: 9, minute: 0),
         );
-        if (wantsReminder == true && mounted) {
-          final reminderTime = await showTimePicker(
-            context: context,
-            initialTime: const TimeOfDay(hour: 9, minute: 0),
-          );
-          if (reminderTime != null) {
-            reminderAt = DateTime(
-              dueAt.year,
-              dueAt.month,
-              dueAt.day,
-              reminderTime.hour,
-              reminderTime.minute,
+        if (reminderTime != null) {
+          final firstDate = dueDates.first;
+          final candidate = DateTime(firstDate.year, firstDate.month, firstDate.day,
+              reminderTime.hour, reminderTime.minute);
+          if (candidate.isAfter(DateTime.now())) {
+            reminderAt = candidate;
+          } else if (mounted) {
+            ScaffoldMessenger.of(context).showSnackBar(
+              const SnackBar(content: Text('Choose a future reminder time.')),
             );
-            if (!reminderAt.isAfter(DateTime.now())) {
-              reminderAt = null;
-              if (mounted) {
-                ScaffoldMessenger.of(context).showSnackBar(
-                  const SnackBar(content: Text('Choose a future reminder time.')),
-                );
-              }
-            }
           }
         }
       }
@@ -440,12 +463,12 @@ class _PlannerHomePageState extends State<PlannerHomePage> {
 
     final task = await _database.addTask(
       title,
-      dueAt: dueAt,
+      dueDates: dueDates,
       reminderAt: reminderAt,
+      assignedTo: assignedTo.isEmpty ? null : assignedTo,
     );
     if (task.id != null && task.reminderAt != null) {
-      final permissionGranted =
-          await NotificationService.instance.requestPermission();
+      final permissionGranted = await NotificationService.instance.requestPermission();
       if (permissionGranted) {
         await NotificationService.instance.scheduleReminder(
           id: task.id!,
@@ -454,18 +477,16 @@ class _PlannerHomePageState extends State<PlannerHomePage> {
         );
       } else if (mounted) {
         ScaffoldMessenger.of(context).showSnackBar(
-          const SnackBar(
-            content: Text('Enable notifications in your device settings to receive reminders.'),
-          ),
+          const SnackBar(content: Text('Enable notifications in your device settings to receive reminders.')),
         );
       }
     }
     if (!mounted) return;
     setState(() {
       _tasks.insert(0, task);
-      if (dueAt != null) {
-        _selectedDate = DateUtils.dateOnly(dueAt);
-        _visibleMonth = DateTime(dueAt.year, dueAt.month);
+      if (dueDates.isNotEmpty) {
+        _selectedDate = dueDates.first;
+        _visibleMonth = DateTime(dueDates.first.year, dueDates.first.month);
         _selectedTab = 1;
       }
     });
