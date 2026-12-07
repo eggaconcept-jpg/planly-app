@@ -1,11 +1,11 @@
 # Worklio Privacy Policy
 **Working version 0.2 — technical and legal review draft; do not publish until the marked items are completed.**  
-**Proposed controller:** an individual; full legal identity and geographic contact address must be completed before public distribution.  
+**Controller:** Toma Adina, an individual. The geographic contact address must be completed before public distribution.  
 **Privacy contact:** adinatoma365@gmail.com  
 **Effective date:** [complete before publication]
 
 ## 1. Controller
-The controller is the individual identified above. The full legal name and a geographic address where the controller can be contacted must be added before publication. An email address does not automatically replace all legally required identity and contact details. Do not publish this draft while those fields are incomplete.
+The controller is Toma Adina, an individual. A geographic address where the controller can be contacted must be added before publication. An email address does not automatically replace all legally required identity and contact details. Do not publish this draft while those fields are incomplete.
 
 ## 2. About Worklio
 Worklio is a free task-planning and shared-project app. The described version does not require an account or an email address for core features. No subscriptions or in-app payments are configured in this version.
