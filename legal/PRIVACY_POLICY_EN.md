@@ -14,8 +14,8 @@ Worklio is a free task-planning and shared-project app. The described version do
 ### Data stored locally
 Depending on use, the local database stores projects, project names, tasks, descriptions, dates, categories, priorities, recurrence settings, participant display names, and task creator/completion attribution. App settings and preferences may also be stored locally.
 
-### Data transmitted when projects are shared
-Collaboration uses an invitation code/link and a TLS-protected WebSocket connection (WSS) to Cloudflare Workers/Durable Objects. The app sends project update snapshots through the relay, including task/project content and technical participant identifiers. This version must not be described as WebRTC or end-to-end encrypted: the relay processes messages to forward them. TLS protects transport between the client and the service; it does not establish that the infrastructure provider cannot access message contents while processing them.
+### Data transmitted when the entire workspace is shared
+Collaboration uses an invitation code/link and a TLS-protected WebSocket connection (WSS) to Cloudflare Workers/Durable Objects. When workspace sharing is enabled, the app sends snapshots of personal tasks and all projects through the relay, including names, dates, categories, priorities, recurrence settings, completion states, assignments and technical identifiers. Subsequent edits and deletions are synchronized between connected devices. Anyone holding the invitation link can view, add, edit and delete content across the entire workspace. This version must not be described as WebRTC or end-to-end encrypted: the relay processes messages to forward them. TLS protects transport between the client and the service; it does not establish that the infrastructure provider cannot access message contents while processing them.
 
 The infrastructure provider may process technical data such as IP address, connection information, timestamps, room/invitation identifier and traffic metadata. The exact logging, retention and provider access configuration must be checked against the deployed Worker and Cloudflare account settings before publication.
 
