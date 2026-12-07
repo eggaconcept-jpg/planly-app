@@ -944,7 +944,7 @@ class _PlannerHomePageState extends State<PlannerHomePage> {
         const SizedBox(height: 22),
         TextField(
           onChanged: (value) => setState(() => _taskSearch = value),
-          decoration: const InputDecoration(
+          decoration: InputDecoration(
             hintText: isRo ? 'Caută sarcini, categorii sau persoane' : 'Search tasks, categories or people',
             prefixIcon: Icon(Icons.search_rounded),
             suffixIcon: Icon(Icons.tune_rounded),
