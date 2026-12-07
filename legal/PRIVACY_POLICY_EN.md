@@ -67,7 +67,7 @@ This notice will be updated when features, SDKs, providers or purposes change. C
 - complete the controller's full legal name, geographic address and effective date;
 - inspect the deployed Worker/Durable Objects and confirm exactly what messages are processed, whether persistence exists, logs and retention periods;
 - verify Cloudflare and Google contracts, GDPR roles, subprocessors and transfers;
-- implement and test Google UMP/ad consent for EEA users;
+- publish and test the Google UMP consent message in the AdMob account (UMP integration is included in the app code);
 - confirm personalized/non-personalized ad settings and update Google Play Data safety disclosures;
 - set the minimum age, retention and internal GDPR request/incident procedures;
 - verify notifications, Android/iOS permissions and any additional SDK;
