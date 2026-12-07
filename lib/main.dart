@@ -481,6 +481,7 @@ class _PlannerHomePageState extends State<PlannerHomePage> {
   }
 
   Future<void> _addTask() async {
+    final isRo = Localizations.localeOf(context).languageCode == 'ro';
     final titleController = TextEditingController();
     final assigneeController = TextEditingController();
     final categoryController = TextEditingController();
@@ -489,7 +490,7 @@ class _PlannerHomePageState extends State<PlannerHomePage> {
     final details = await showDialog<Map<String, String>>(
       context: context,
       builder: (context) => AlertDialog(
-        title: const Text('New task'),
+        title: Text(isRo ? 'Sarcină nouă' : 'New task'),
         content: StatefulBuilder(
           builder: (context, updateDialog) => SingleChildScrollView(
             child: Column(
@@ -499,41 +500,41 @@ class _PlannerHomePageState extends State<PlannerHomePage> {
                   controller: titleController,
                   autofocus: true,
                   textCapitalization: TextCapitalization.sentences,
-                  decoration: const InputDecoration(labelText: 'Task', hintText: 'What needs to be done?'),
+                  decoration: const InputDecoration(labelText: isRo ? 'Sarcină' : 'Task', hintText: isRo ? 'Ce trebuie făcut?' : 'What needs to be done?'),
                 ),
                 const SizedBox(height: 12),
                 TextField(
                   controller: assigneeController,
                   textCapitalization: TextCapitalization.words,
-                  decoration: const InputDecoration(labelText: 'Assigned to (optional)', hintText: 'Person responsible'),
+                  decoration: const InputDecoration(labelText: isRo ? 'Responsabil (opțional)' : 'Assigned to (optional)', hintText: isRo ? 'Persoana responsabilă' : 'Person responsible'),
                 ),
                 const SizedBox(height: 12),
                 TextField(
                   controller: categoryController,
                   textCapitalization: TextCapitalization.sentences,
-                  decoration: const InputDecoration(labelText: 'Category (optional)', hintText: 'Work, Home, Personal...'),
+                  decoration: const InputDecoration(labelText: isRo ? 'Categorie (opțional)' : 'Category (optional)', hintText: isRo ? 'Serviciu, Acasă, Personal...' : 'Work, Home, Personal...'),
                 ),
                 const SizedBox(height: 12),
                 DropdownButtonFormField<String>(
                   value: selectedPriority,
-                  decoration: const InputDecoration(labelText: 'Priority'),
+                  decoration: const InputDecoration(labelText: isRo ? 'Prioritate' : 'Priority'),
                   items: const [
-                    DropdownMenuItem(value: 'low', child: Text('Low')),
-                    DropdownMenuItem(value: 'normal', child: Text('Normal')),
-                    DropdownMenuItem(value: 'high', child: Text('High')),
-                    DropdownMenuItem(value: 'urgent', child: Text('Urgent')),
+                    DropdownMenuItem(value: 'low', child: Text(isRo ? 'Scăzută' : 'Low')),
+                    DropdownMenuItem(value: 'normal', child: Text(isRo ? 'Normală' : 'Normal')),
+                    DropdownMenuItem(value: 'high', child: Text(isRo ? 'Ridicată' : 'High')),
+                    DropdownMenuItem(value: 'urgent', child: Text(isRo ? 'Urgentă' : 'Urgent')),
                   ],
                   onChanged: (value) => updateDialog(() => selectedPriority = value ?? 'normal'),
                 ),
                 const SizedBox(height: 12),
                 DropdownButtonFormField<String>(
                   value: selectedRecurrence,
-                  decoration: const InputDecoration(labelText: 'Repeat'),
+                  decoration: const InputDecoration(labelText: isRo ? 'Repetare' : 'Repeat'),
                   items: const [
-                    DropdownMenuItem(value: 'none', child: Text('Does not repeat')),
-                    DropdownMenuItem(value: 'daily', child: Text('Every day')),
-                    DropdownMenuItem(value: 'weekly', child: Text('Every week')),
-                    DropdownMenuItem(value: 'monthly', child: Text('Every month')),
+                    DropdownMenuItem(value: 'none', child: Text(isRo ? 'Nu se repetă' : 'Does not repeat')),
+                    DropdownMenuItem(value: 'daily', child: Text(isRo ? 'Zilnic' : 'Every day')),
+                    DropdownMenuItem(value: 'weekly', child: Text(isRo ? 'Săptămânal' : 'Every week')),
+                    DropdownMenuItem(value: 'monthly', child: Text(isRo ? 'Lunar' : 'Every month')),
                   ],
                   onChanged: (value) => updateDialog(() => selectedRecurrence = value ?? 'none'),
                 ),
@@ -551,7 +552,7 @@ class _PlannerHomePageState extends State<PlannerHomePage> {
               'priority': selectedPriority,
               'recurrence': selectedRecurrence,
             }),
-            child: const Text('Continue'),
+            child: Text(isRo ? 'Continuă' : 'Continue'),
           ),
         ],
       ),
@@ -571,11 +572,11 @@ class _PlannerHomePageState extends State<PlannerHomePage> {
     var chooseAnother = await showDialog<bool>(
       context: context,
       builder: (context) => AlertDialog(
-        title: const Text('Schedule this task?'),
-        content: const Text('You can assign this task to several days in your calendar.'),
+        title: Text(isRo ? 'Programezi sarcina?' : 'Schedule this task?'),
+        content: Text(isRo ? 'Poți programa sarcina în mai multe zile din calendar.' : 'You can assign this task to several days in your calendar.'),
         actions: [
-          TextButton(onPressed: () => Navigator.pop(context, false), child: const Text('No dates')),
-          FilledButton(onPressed: () => Navigator.pop(context, true), child: const Text('Choose days')),
+          TextButton(onPressed: () => Navigator.pop(context, false), child: Text(isRo ? 'Fără dată' : 'No dates')),
+          FilledButton(onPressed: () => Navigator.pop(context, true), child: Text(isRo ? 'Alege zilele' : 'Choose days')),
         ],
       ),
     ) ?? false;
@@ -597,11 +598,11 @@ class _PlannerHomePageState extends State<PlannerHomePage> {
       chooseAnother = await showDialog<bool>(
         context: context,
         builder: (context) => AlertDialog(
-          title: const Text('Add another day?'),
-          content: Text('${dueDates.length} day(s) selected. You can add more dates or finish.'),
+          title: Text(isRo ? 'Adaugi încă o zi?' : 'Add another day?'),
+          content: Text(isRo ? '${dueDates.length} zile selectate. Poți adăuga altele sau poți finaliza.' : '${dueDates.length} day(s) selected. You can add more dates or finish.'),
           actions: [
-            TextButton(onPressed: () => Navigator.pop(context, false), child: const Text('Done')),
-            FilledButton(onPressed: () => Navigator.pop(context, true), child: const Text('Add another day')),
+            TextButton(onPressed: () => Navigator.pop(context, false), child: Text(isRo ? 'Gata' : 'Done')),
+            FilledButton(onPressed: () => Navigator.pop(context, true), child: Text(isRo ? 'Adaugă încă o zi' : 'Add another day')),
           ],
         ),
       ) ?? false;
@@ -639,11 +640,11 @@ class _PlannerHomePageState extends State<PlannerHomePage> {
       final wantsReminder = await showDialog<bool>(
         context: context,
         builder: (context) => AlertDialog(
-          title: const Text('Set a reminder?'),
-          content: const Text('Choose a time for the first scheduled day.'),
+          title: Text(isRo ? 'Setezi un memento?' : 'Set a reminder?'),
+          content: Text(isRo ? 'Alege ora pentru prima zi programată.' : 'Choose a time for the first scheduled day.'),
           actions: [
-            TextButton(onPressed: () => Navigator.pop(context, false), child: const Text('No reminder')),
-            FilledButton(onPressed: () => Navigator.pop(context, true), child: const Text('Choose time')),
+            TextButton(onPressed: () => Navigator.pop(context, false), child: Text(isRo ? 'Fără memento' : 'No reminder')),
+            FilledButton(onPressed: () => Navigator.pop(context, true), child: Text(isRo ? 'Alege ora' : 'Choose time')),
           ],
         ),
       );
@@ -660,7 +661,7 @@ class _PlannerHomePageState extends State<PlannerHomePage> {
             reminderAt = candidate;
           } else if (mounted) {
             ScaffoldMessenger.of(context).showSnackBar(
-              const SnackBar(content: Text('Choose a future reminder time.')),
+              SnackBar(content: Text(isRo ? 'Alege o oră viitoare pentru memento.' : 'Choose a future reminder time.')),
             );
           }
         }
@@ -687,7 +688,7 @@ class _PlannerHomePageState extends State<PlannerHomePage> {
         );
       } else if (mounted) {
         ScaffoldMessenger.of(context).showSnackBar(
-          const SnackBar(content: Text('Enable notifications in your device settings to receive reminders.')),
+          SnackBar(content: Text(isRo ? 'Activează notificările în setările telefonului pentru a primi mementouri.' : 'Enable notifications in your device settings to receive reminders.')),
         );
       }
     }
