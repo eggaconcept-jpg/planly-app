@@ -1,5 +1,5 @@
 # Worklio Privacy Policy
-**Working version 0.2 — technical and legal review draft; do not publish until the marked items are completed.**  
+**Working version 0.3 — technical and legal review draft; do not publish until the marked items are completed.**  
 **Controller:** Toma Adina, an individual. The geographic contact address must be completed before public distribution.  
 **Privacy contact:** adinatoma365@gmail.com  
 **Effective date:** [complete before publication]
@@ -22,7 +22,7 @@ The infrastructure provider may process technical data such as IP address, conne
 ### Advertising
 The app code includes Google Mobile Ads SDK and loads an advertising banner on Android. Depending on SDK configuration, device settings and available consent choices, Google and its partners may process advertising or app identifiers, IP address, device information, diagnostics, ad interactions and data needed to deliver or measure ads. Details and partners may vary. Do not describe ads as non-personalized unless that setting is configured and verified.
 
-**Important:** before distribution in the EEA/EU, implement and test the Google UMP/ad-consent flow, including a way to change or withdraw choices where required. Accepting the Terms is not consent to personalized advertising.
+**Important:** before distribution in the EEA/EU, configure and test the Google UMP consent message in the AdMob account (UMP integration is included in the app code), including a way to change or withdraw choices where required. Accepting the Terms is not consent to personalized advertising.
 
 ### Notifications
 Reminders are scheduled locally on the device. Verify operating-system permissions; do not imply that a cloud push-notification provider is used unless one is actually added.
