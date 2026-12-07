@@ -153,6 +153,22 @@ class _PlanlyAppState extends State<PlanlyApp> {
   void initState() {
     super.initState();
     _linkSubscription = _appLinks.uriLinkStream.listen(_handleIncomingLink);
+    unawaited(_loadSavedLanguage());
+  }
+
+  Future<void> _loadSavedLanguage() async {
+    try {
+      final saved = await TaskDatabase.instance.getSetting('app_language');
+      final deviceLanguage = WidgetsBinding.instance.platformDispatcher.locale.languageCode;
+      final selected = saved != null && PlanlyLocale.supported.any((item) => item.languageCode == saved)
+          ? saved
+          : (PlanlyLocale.supported.any((item) => item.languageCode == deviceLanguage)
+              ? deviceLanguage
+              : 'en');
+      PlanlyLocale.current.value = Locale(selected);
+    } catch (error) {
+      debugPrint('Could not load app language: $error');
+    }
   }
 
   Future<void> _handleIncomingLink(Uri uri) async {
@@ -1085,6 +1101,41 @@ class _PlannerHomePageState extends State<PlannerHomePage> {
     );
   }
 
+  Future<void> _showLanguagePicker() async {
+    const languageNames = <String, String>{
+      'ro': 'Română',
+      'en': 'English',
+      'es': 'Español',
+      'de': 'Deutsch',
+      'fr': 'Français',
+      'it': 'Italiano',
+      'tr': 'Türkçe',
+      'pt': 'Português',
+    };
+    final selected = await showDialog<String>(
+      context: context,
+      builder: (dialogContext) => AlertDialog(
+        title: Text(AppStrings.of(context).t('language')),
+        content: Column(
+          mainAxisSize: MainAxisSize.min,
+          children: PlanlyLocale.supported.map((locale) {
+            final code = locale.languageCode;
+            final isSelected = PlanlyLocale.current.value.languageCode == code;
+            return ListTile(
+              contentPadding: EdgeInsets.zero,
+              title: Text(languageNames[code] ?? code),
+              trailing: isSelected ? const Icon(Icons.check_circle, color: Color(0xFF5264F5)) : null,
+              onTap: () => Navigator.pop(dialogContext, code),
+            );
+          }).toList(),
+        ),
+      ),
+    );
+    if (selected == null || !mounted) return;
+    PlanlyLocale.current.value = Locale(selected);
+    await _database.saveSetting('app_language', selected);
+  }
+
   Future<void> _configureSignaling() async {
     final current = await _database.getSetting('signaling_url') ?? defaultWorklioRelayUrl;
     final controller = TextEditingController(text: current);
@@ -1226,6 +1277,10 @@ class _PlannerHomePageState extends State<PlannerHomePage> {
         actions: [
           PopupMenuButton<String>(
             onSelected: (value) {
+              if (value == 'language') {
+                unawaited(_showLanguagePicker());
+                return;
+              }
               if (value == 'privacy_options') {
                 unawaited(_showWorklioPrivacyOptions());
                 return;
@@ -1235,6 +1290,16 @@ class _PlannerHomePageState extends State<PlannerHomePage> {
               ));
             },
             itemBuilder: (context) => [
+              PopupMenuItem(
+                value: 'language',
+                child: Row(
+                  children: [
+                    const Icon(Icons.language, size: 20),
+                    const SizedBox(width: 10),
+                    Text(AppStrings.of(context).t('language')),
+                  ],
+                ),
+              ),
               PopupMenuItem(value: 'privacy', child: Text(AppStrings.of(context).t('privacy'))),
               PopupMenuItem(value: 'terms', child: Text(AppStrings.of(context).t('terms'))),
               if (_privacyOptionsRequired)
