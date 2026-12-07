@@ -1,3 +1,5 @@
+import 'dart:convert';
+
 import 'package:path/path.dart' as path;
 import 'package:sqflite/sqflite.dart';
 import 'package:uuid/uuid.dart';
@@ -9,7 +11,7 @@ class TaskDatabase {
 
   static final TaskDatabase instance = TaskDatabase._();
   static const _databaseName = 'planly.db';
-  static const _databaseVersion = 5;
+  static const _databaseVersion = 6;
   static const _uuid = Uuid();
   Database? _database;
 
@@ -32,7 +34,9 @@ class TaskDatabase {
             is_done INTEGER NOT NULL DEFAULT 0,
             created_at TEXT NOT NULL,
             due_at TEXT,
-            reminder_at TEXT
+            due_dates TEXT,
+            reminder_at TEXT,
+            assigned_to TEXT
           )
         ''');
         await _createProjectTables(db);
@@ -79,6 +83,13 @@ class TaskDatabase {
           await db.execute('CREATE UNIQUE INDEX IF NOT EXISTS idx_shared_projects_share_id ON shared_projects(share_id)');
           await db.execute('CREATE UNIQUE INDEX IF NOT EXISTS idx_shared_project_tasks_task_uuid ON shared_project_tasks(task_uuid)');
         }
+        if (oldVersion < 6) {
+          await db.execute('ALTER TABLE tasks ADD COLUMN due_dates TEXT');
+          await db.execute('ALTER TABLE tasks ADD COLUMN assigned_to TEXT');
+          await db.execute('UPDATE tasks SET due_dates = json_array(due_at) WHERE due_at IS NOT NULL AND due_dates IS NULL');
+          await db.execute('ALTER TABLE shared_project_tasks ADD COLUMN due_dates TEXT');
+          await db.execute('ALTER TABLE shared_project_tasks ADD COLUMN assigned_to TEXT');
+        }
       },
     );
     return _database!;
@@ -104,6 +115,8 @@ class TaskDatabase {
         created_by TEXT,
         completed_by TEXT,
         completed_at TEXT,
+        due_dates TEXT,
+        assigned_to TEXT,
         task_uuid TEXT,
         updated_at TEXT,
         is_deleted INTEGER NOT NULL DEFAULT 0,
@@ -162,13 +175,15 @@ class TaskDatabase {
     return rows.map(PlanlyTask.fromMap).toList();
   }
 
-  Future<PlanlyTask> addTask(String title, {DateTime? dueAt, DateTime? reminderAt}) async {
+  Future<PlanlyTask> addTask(String title, {DateTime? dueAt, List<DateTime> dueDates = const [], DateTime? reminderAt, String? assignedTo}) async {
     final db = await database;
     final task = PlanlyTask(
       title: title,
       createdAt: DateTime.now(),
-      dueAt: dueAt,
+      dueAt: dueAt ?? (dueDates.isEmpty ? null : dueDates.first),
+      dueDates: dueDates,
       reminderAt: reminderAt,
+      assignedTo: assignedTo,
     );
     final id = await db.insert('tasks', task.toMap());
     return task.copyWith(id: id);
@@ -242,7 +257,7 @@ class TaskDatabase {
         whereArgs: [projectId], orderBy: 'created_at DESC');
   }
 
-  Future<int> addProjectTask(int projectId, String title, String createdBy) async {
+  Future<int> addProjectTask(int projectId, String title, String createdBy, {String? assignedTo, List<DateTime> dueDates = const []}) async {
     final db = await database;
     final now = _now();
     return db.insert('shared_project_tasks', {
@@ -254,6 +269,38 @@ class TaskDatabase {
       'updated_at': now,
       'is_deleted': 0,
       'created_by': createdBy,
+      'assigned_to': assignedTo,
+      'due_dates': jsonEncode(dueDates.map((date) => date.toIso8601String()).toList()),
+    });
+  }
+
+  Future<void> replaceProjectTasksFromPlan(int projectId, List<PlanlyTask> tasks, String createdBy) async {
+    final db = await database;
+    await db.transaction((txn) async {
+      final existing = await txn.query('shared_project_tasks',
+          where: 'project_id = ?', whereArgs: [projectId]);
+      for (final row in existing) {
+        await txn.update('shared_project_tasks', {
+          'is_deleted': 1,
+          'updated_at': _now(),
+        }, where: 'id = ?', whereArgs: [row['id']]);
+      }
+      for (final task in tasks) {
+        await txn.insert('shared_project_tasks', {
+          'project_id': projectId,
+          'task_uuid': _uuid.v4(),
+          'title': task.title,
+          'is_done': task.isDone ? 1 : 0,
+          'created_at': task.createdAt.toUtc().toIso8601String(),
+          'updated_at': _now(),
+          'is_deleted': 0,
+          'created_by': createdBy,
+          'assigned_to': task.assignedTo,
+          'due_dates': jsonEncode(task.scheduledDates.map((date) => date.toIso8601String()).toList()),
+        });
+      }
+      await txn.update('shared_projects', {'updated_at': _now()},
+          where: 'id = ?', whereArgs: [projectId]);
     });
   }
 
@@ -337,6 +384,8 @@ class TaskDatabase {
           'created_by': remote['created_by'],
           'completed_by': remote['completed_by'],
           'completed_at': remote['completed_at'],
+          'due_dates': remote['due_dates'],
+          'assigned_to': remote['assigned_to'],
           'updated_at': remote['updated_at'] ?? _now(),
           'is_deleted': remote['is_deleted'] == 1 || remote['is_deleted'] == true ? 1 : 0,
         };
