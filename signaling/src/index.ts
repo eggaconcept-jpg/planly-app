@@ -4,6 +4,7 @@ export interface Env {
 
 const MAX_ROOM_PARTICIPANTS = 25;
 const MAX_SIGNAL_PACKET_BYTES = 32_000;
+const MAX_PROJECT_PACKET_BYTES = 256_000;
 const ROOM_CODE_PATTERN = /^[A-Za-z0-9_-]{20,80}$/;
 const PEER_ID_PATTERN = /^[A-Za-z0-9-]{16,64}$/;
 
@@ -15,11 +16,13 @@ export default {
         service: "worklio-signaling",
         status: "ok",
         storesProjectData: false,
+        transport: "ephemeral-websocket-relay",
         maxRoomParticipants: MAX_ROOM_PARTICIPANTS,
+        maxProjectPacketBytes: MAX_PROJECT_PACKET_BYTES,
       });
     }
     if (request.headers.get("Upgrade") !== "websocket") {
-      return new Response("Worklio signaling endpoint. WebSocket upgrade required.", { status: 426 });
+      return new Response("Worklio relay endpoint. WebSocket upgrade required.", { status: 426 });
     }
 
     const room = url.pathname.split("/").filter(Boolean).join("");
@@ -59,8 +62,8 @@ export class Room {
   }
 
   webSocketMessage(sender: WebSocket, message: string | ArrayBuffer): void {
-    if (typeof message !== "string" || message.length > MAX_SIGNAL_PACKET_BYTES) {
-      sender.close(1009, "Invalid or oversized signaling packet");
+    if (typeof message !== "string" || message.length > MAX_PROJECT_PACKET_BYTES) {
+      sender.close(1009, "Invalid or oversized relay packet");
       return;
     }
 
@@ -68,7 +71,7 @@ export class Room {
     try {
       packet = JSON.parse(message) as Record<string, unknown>;
     } catch {
-      sender.close(1003, "Invalid signaling packet");
+      sender.close(1003, "Invalid relay packet");
       return;
     }
 
@@ -86,7 +89,8 @@ export class Room {
       }
       sender.serializeAttachment({ peerId: packet.from });
 
-      // Tell the joining device about peers already connected to this room.
+      // The joining participant learns about existing peers and requests
+      // their current snapshots. Existing peers are notified as well.
       for (const peer of peers) {
         if (peer === sender || peer.readyState !== WebSocket.OPEN) continue;
         const attachment = peer.deserializeAttachment() as { peerId?: string } | null;
@@ -101,28 +105,61 @@ export class Room {
     } else {
       const senderId = senderAttachment?.peerId;
       if (!senderId || packet.from !== senderId) {
-        sender.close(1008, "Send hello before signaling");
+        sender.close(1008, "Send hello before relaying");
         return;
       }
-      if (!["offer", "answer", "ice"].includes(String(packet.type))) {
-        sender.close(1008, "Unsupported signaling packet");
-        return;
-      }
-      if (typeof packet.to !== "string" || !PEER_ID_PATTERN.test(packet.to)) {
-        sender.close(1008, "A valid recipient is required");
-        return;
+
+      if (packet.type === "project-update") {
+        if (typeof packet.snapshot !== "object" || packet.snapshot === null || Array.isArray(packet.snapshot)) {
+          sender.close(1008, "Invalid project update");
+          return;
+        }
+        const snapshotBytes = new TextEncoder().encode(JSON.stringify(packet.snapshot)).byteLength;
+        if (snapshotBytes > MAX_PROJECT_PACKET_BYTES) {
+          sender.close(1009, "Project update is too large");
+          return;
+        }
+      } else {
+        // Keep legacy WebRTC signaling available to already-installed builds.
+        if (!["offer", "answer", "ice"].includes(String(packet.type))) {
+          sender.close(1008, "Unsupported relay packet");
+          return;
+        }
+        if (message.length > MAX_SIGNAL_PACKET_BYTES) {
+          sender.close(1009, "Signaling packet is too large");
+          return;
+        }
+        if (typeof packet.to !== "string" || !PEER_ID_PATTERN.test(packet.to)) {
+          sender.close(1008, "A valid recipient is required");
+          return;
+        }
       }
     }
 
-    // Forward only to the intended peer for SDP/ICE. Hello is broadcast so
-    // every current participant can establish its direct peer connection.
+    // Project updates are broadcast only to other members of this room.
+    // Legacy SDP/ICE messages remain targeted to their intended recipient.
     for (const peer of peers) {
       if (peer === sender || peer.readyState !== WebSocket.OPEN) continue;
       const attachment = peer.deserializeAttachment() as { peerId?: string } | null;
       const isHello = packet.type === "hello";
-      if (!isHello && attachment?.peerId !== packet.to) continue;
+      const isProjectUpdate = packet.type === "project-update";
+
+      if (isProjectUpdate || isHello) {
+        if (!attachment?.peerId) continue;
+      } else if (attachment?.peerId !== packet.to) {
+        continue;
+      }
+
       try {
-        peer.send(message);
+        if (isHello) {
+          // Keep the original announcement for older app versions using WebRTC.
+          peer.send(message);
+          if (typeof packet.from === "string") {
+            peer.send(JSON.stringify({ type: "peer-joined", from: packet.from }));
+          }
+        } else {
+          peer.send(message);
+        }
       } catch {
         try { peer.close(1011, "Relay error"); } catch {}
       }
