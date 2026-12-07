@@ -57,9 +57,7 @@ class PlanlyTask {
         'is_done': isDone ? 1 : 0,
         'created_at': createdAt.toIso8601String(),
         'due_at': (dueDates.isNotEmpty ? dueDates.first : dueAt)?.toIso8601String(),
-        'due_dates': dueDates.isEmpty
-            ? (dueAt == null ? null : '[${dueAt!.toIso8601String()}]')
-            : '[${dueDates.map((date) => '"${date.toIso8601String()}"').join(',')}]',
+        'due_dates': jsonEncode(scheduledDates.map((date) => date.toIso8601String()).toList()),
         'reminder_at': reminderAt?.toIso8601String(),
         'assigned_to': assignedTo,
       };
