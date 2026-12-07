@@ -843,6 +843,7 @@ class _PlannerHomePageState extends State<PlannerHomePage> {
   }
 
   Widget _buildTaskCard(PlanlyTask task) {
+    final isRo = Localizations.localeOf(context).languageCode == 'ro';
     final dates = task.scheduledDates;
     return Card(
       elevation: 0,
@@ -868,13 +869,13 @@ class _PlannerHomePageState extends State<PlannerHomePage> {
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
                       if (task.createdBy != null && task.createdBy!.trim().isNotEmpty)
-                        Text('Added by: ${task.createdBy}'),
+                        Text('${isRo ? 'Adăugată de' : 'Added by'}: ${task.createdBy}'),
                       if (task.assignedTo != null && task.assignedTo!.trim().isNotEmpty)
-                        Text('Assigned to: ${task.assignedTo}'),
-                      if (task.category.isNotEmpty) Text('Category: ${task.category}'),
-                      Text('Priority: ${task.priority[0].toUpperCase()}${task.priority.substring(1)}'),
+                        Text('${isRo ? 'Responsabil' : 'Assigned to'}: ${task.assignedTo}'),
+                      if (task.category.isNotEmpty) Text('${isRo ? 'Categorie' : 'Category'}: ${task.category}'),
+                      Text('${isRo ? 'Prioritate' : 'Priority'}: ${task.priority[0].toUpperCase()}${task.priority.substring(1)}'),
                       if (task.recurrence != 'none')
-                        Text('Repeats: ${task.recurrence} until ${task.recurrenceEnd == null ? '90-day plan' : _dateLabel(task.recurrenceEnd!)}'),
+                        Text('${isRo ? 'Repetare' : 'Repeats'}: ${task.recurrence} ${isRo ? 'până la' : 'until'} ${task.recurrenceEnd == null ? (isRo ? 'plan pe 90 de zile' : '90-day plan') : _dateLabel(task.recurrenceEnd!)}'),
                     ],
                   ),
             trailing: Row(
@@ -898,9 +899,9 @@ class _PlannerHomePageState extends State<PlannerHomePage> {
               dense: true,
               value: task.isDone,
               onChanged: (value) => _toggleTask(task, value ?? false),
-              title: const Text('Completed'),
+              title: Text(isRo ? 'Finalizată' : 'Completed'),
               subtitle: task.isDone && task.completedByDates['__task__'] != null
-                  ? Text('Completed by: ${task.completedByDates['__task__']}')
+                  ? Text('${isRo ? 'Finalizată de' : 'Completed by'}: ${task.completedByDates['__task__']}')
                   : null,
               controlAffinity: ListTileControlAffinity.leading,
             )
@@ -912,8 +913,8 @@ class _PlannerHomePageState extends State<PlannerHomePage> {
               title: Text(_dateLabel(date)),
               controlAffinity: ListTileControlAffinity.leading,
               subtitle: task.isScheduledDateDone(date)
-                  ? Text('Completed by: ${task.completedByDates['${date.year.toString().padLeft(4, '0')}-${date.month.toString().padLeft(2, '0')}-${date.day.toString().padLeft(2, '0')}'] ?? 'You'}')
-                  : const Text('Mark this day separately'),
+                  ? Text('${isRo ? 'Finalizată de' : 'Completed by'}: ${task.completedByDates['${date.year.toString().padLeft(4, '0')}-${date.month.toString().padLeft(2, '0')}-${date.day.toString().padLeft(2, '0')}'] ?? 'You'}')
+                  : Text(isRo ? 'Bifează separat această zi' : 'Mark this day separately'),
             )),
         ],
       ),
