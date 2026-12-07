@@ -1352,12 +1352,38 @@ class _SharedProjectPageState extends State<SharedProjectPage> {
     return address;
   }
 
+  Future<bool> _isSignalingServiceAvailable(String relay) async {
+    final client = HttpClient();
+    try {
+      final request = await client.getUrl(Uri.parse('$relay/health'))
+          .timeout(const Duration(seconds: 8));
+      final response = await request.close().timeout(const Duration(seconds: 8));
+      final body = await utf8.decoder.bind(response).join();
+      if (response.statusCode != HttpStatus.ok) return false;
+      final decoded = jsonDecode(body);
+      return decoded is Map && decoded['status'] == 'ok';
+    } catch (_) {
+      return false;
+    } finally {
+      client.close(force: true);
+    }
+  }
+
   Future<void> _shareProject() async {
     final shareId = await widget.database.getProjectShareId(widget.projectId);
     if (shareId == null) return;
     var relay = await widget.database.getSetting('signaling_url');
     if (relay == null || relay.isEmpty) relay = await _askForRelayAddress();
     if (relay == null || relay.isEmpty || !mounted) return;
+    final serviceAvailable = await _isSignalingServiceAvailable(relay);
+    if (!serviceAvailable) {
+      if (mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          const SnackBar(content: Text('The connection service is not responding. Check the Worker URL and make sure it has been deployed in Cloudflare.')),
+        );
+      }
+      return;
+    }
     final link = Uri(
       scheme: 'worklio',
       host: 'join',
