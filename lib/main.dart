@@ -405,7 +405,7 @@ class _PlannerHomePageState extends State<PlannerHomePage> {
     while (chooseAnother && mounted) {
       final picked = await showDatePicker(
         context: context,
-        initialDate: dueDates.isEmpty ? _selectedDate : dueDates.last.add(const Duration(days: 1)),
+        initialDate: dueDates.isEmpty ? _selectedDate : dueDates.last,
         firstDate: DateTime(2020),
         lastDate: DateTime(2100),
       );
@@ -1400,7 +1400,7 @@ class _SharedProjectPageState extends State<SharedProjectPage> {
     while (addAnother && mounted) {
       final picked = await showDatePicker(
         context: context,
-        initialDate: dates.isEmpty ? DateTime.now() : dates.last.add(const Duration(days: 1)),
+        initialDate: dates.isEmpty ? DateTime.now() : dates.last,
         firstDate: DateTime(2020),
         lastDate: DateTime(2100),
       );
