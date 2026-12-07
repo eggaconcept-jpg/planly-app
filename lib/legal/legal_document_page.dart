@@ -18,8 +18,8 @@ Operatorul este o persoană fizică. Numele legal complet și adresa geografică
 2. Aplicația și datele locale
 Worklio este o aplicație gratuită de planificare și colaborare. Funcțiile de bază nu necesită cont sau adresă de e-mail. În baza de date locală pot fi păstrate proiecte, sarcini, descrieri, date, categorii, priorități, recurențe, numele afișate ale participanților și informații despre crearea/finalizarea sarcinilor, precum și setări.
 
-3. Proiecte partajate și Cloudflare
-La partajare, aplicația folosește un link/cod de invitație și o conexiune WebSocket securizată prin TLS (WSS) la infrastructura Cloudflare Workers/Durable Objects. Aplicația transmite prin relay actualizări/snapshot-uri ale proiectului, inclusiv conținutul sarcinilor. Relay-ul procesează mesajele pentru a le retransmite participanților. Această versiune NU folosește transport WebRTC în codul verificat și nu trebuie descrisă ca fiind criptată end-to-end. TLS protejează transportul, dar nu garantează că furnizorul infrastructurii nu poate accesa mesajele în timpul procesării.
+3. Partajarea întregului spațiu de lucru și Cloudflare
+La partajare, aplicația folosește un link/cod de invitație și o conexiune WebSocket securizată prin TLS (WSS) la infrastructura Cloudflare Workers/Durable Objects. La activarea partajării spațiului de lucru, aplicația transmite prin relay instantanee ale sarcinilor personale și ale tuturor proiectelor, inclusiv denumiri, date, categorii, priorități, recurențe și stări de finalizare. Modificările și ștergerile ulterioare se sincronizează între dispozitivele conectate. Oricine deține linkul poate vizualiza, adăuga, modifica și șterge întregul conținut partajat. Relay-ul procesează mesajele pentru a le retransmite participanților. Această versiune NU folosește transport WebRTC în codul verificat și nu trebuie descrisă ca fiind criptată end-to-end. TLS protejează transportul, dar nu garantează că furnizorul infrastructurii nu poate accesa mesajele în timpul procesării.
 Cloudflare poate prelucra IP, identificatori/coduri de cameră, momente de conectare și metadate tehnice. Retenția și logurile exacte trebuie verificate în configurația Worker/Durable Objects și în contul Cloudflare înainte de publicare.
 
 4. Publicitate
@@ -58,8 +58,8 @@ Controller: Toma Adina, an individual. The geographic contact address must be co
 2. App and local data
 Worklio is a free planning and collaboration app. Core features do not require an account or email address. The local database may store projects, tasks, descriptions, dates, categories, priorities, recurrence settings, participant display names, task creator/completion attribution and settings.
 
-3. Shared projects and Cloudflare
-When sharing, the app uses an invitation link/code and a TLS-protected WebSocket connection (WSS) to Cloudflare Workers/Durable Objects. The app sends project update snapshots through the relay, including task content. The relay processes messages to forward them to participants. The verified app code does NOT use WebRTC transport and must not be described as end-to-end encrypted. TLS protects transport but does not guarantee that the infrastructure provider cannot access messages while processing them.
+3. Whole-workspace sharing and Cloudflare
+When sharing, the app uses an invitation link/code and a TLS-protected WebSocket connection (WSS) to Cloudflare Workers/Durable Objects. When whole-workspace sharing is enabled, the app sends snapshots of personal tasks and all projects through the relay, including names, dates, categories, priorities, recurrence settings and completion states. Subsequent edits and deletions synchronize between connected devices. Anyone holding the invitation link can view, add, edit and delete all shared content. The relay processes messages to forward them to participants. The verified app code does NOT use WebRTC transport and must not be described as end-to-end encrypted. TLS protects transport but does not guarantee that the infrastructure provider cannot access messages while processing them.
 Cloudflare may process IP addresses, room/invitation identifiers, connection timestamps and technical metadata. Exact retention and logs must be checked in the deployed Worker/Durable Objects and Cloudflare account before publication.
 
 4. Advertising
@@ -109,7 +109,7 @@ Linkul/codul de invitație este o cheie de acces. Distribuiți-l numai persoanel
 Nu folosiți aplicația în scopuri ilegale, pentru hărțuire, acces neautorizat, malware sau perturbarea serviciului. Nu încărcați conținut pentru care nu aveți drepturi și evitați parolele, datele financiare sau datele sensibile.
 
 5. Conținut
-Utilizatorii păstrează drepturile asupra conținutului. Prin partajare, autorizați transmiterea tehnică a conținutului către participanții proiectului și prin relay, în măsura necesară funcționării colaborării. Sunteți responsabili să aveți dreptul de a partaja datele introduse.
+Utilizatorii păstrează drepturile asupra conținutului. Prin activarea partajării spațiului de lucru, autorizați transmiterea tehnică a sarcinilor și proiectelor către persoanele care dețin linkul și prin relay, în măsura necesară colaborării. Linkul acordă drepturi complete de vizualizare, adăugare, modificare și ștergere. Sunteți responsabili să aveți dreptul de a partaja datele introduse.
 
 6. Publicitate
 Versiunea Android poate afișa reclame prin Google Mobile Ads. Personalizarea reclamelor depinde de setările și opțiunile de confidențialitate aplicabile. Consimțământul necesar pentru publicitate personalizată este separat de acceptarea acestor Termeni.
@@ -151,7 +151,7 @@ The invitation link/code is an access key. Share it only with authorized people.
 Do not use the app unlawfully, for harassment, unauthorized access, malware or service disruption. Do not upload content you have no right to share and avoid passwords, financial details or sensitive data.
 
 5. User content
-Users retain rights in their content. By sharing, you authorize technical transmission to project participants and through the relay as needed for collaboration. You are responsible for having the right to share the information you enter.
+Users retain rights in their content. By enabling whole-workspace sharing, you authorize technical transmission of tasks and projects to people holding the invitation link and through the relay as needed for collaboration. The link grants full view, add, edit and delete permissions. You are responsible for having the right to share the information you enter.
 
 6. Advertising
 The Android version may display ads through Google Mobile Ads. Ad personalization depends on applicable settings and privacy choices. Any required consent to personalized advertising is separate from acceptance of these Terms.
