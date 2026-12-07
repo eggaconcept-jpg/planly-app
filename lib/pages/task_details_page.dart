@@ -73,13 +73,14 @@ class _TaskDetailsPageState extends State<TaskDetailsPage> {
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
+    final isRo = Localizations.localeOf(context).languageCode == 'ro';
     final done = _subtasks.where((item) => item['is_done'] == 1).length;
     return Scaffold(
       appBar: AppBar(
-        title: const Text('Task details'),
+        title: Text(isRo ? 'Detalii sarcină' : 'Task details'),
         actions: [
           IconButton(
-            tooltip: 'Refresh',
+            tooltip: isRo ? 'Reîmprospătează' : 'Refresh',
             onPressed: _load,
             icon: const Icon(Icons.refresh_rounded),
           ),
@@ -125,11 +126,11 @@ class _TaskDetailsPageState extends State<TaskDetailsPage> {
                   ),
                 ),
                 const SizedBox(height: 22),
-                _sectionTitle('Checklist', '${done}/${_subtasks.length} completed'),
+                _sectionTitle(isRo ? 'Listă de verificare' : 'Checklist', isRo ? '${done}/${_subtasks.length} finalizate' : '${done}/${_subtasks.length} completed'),
                 if (_subtasks.isEmpty)
                   const Padding(
                     padding: EdgeInsets.symmetric(vertical: 12),
-                    child: Text('Break this task into smaller steps.'),
+                    child: Text(isRo ? 'Împarte sarcina în pași mai mici.' : 'Break this task into smaller steps.'),
                   ),
                 ..._subtasks.map((item) {
                   final isDone = item['is_done'] == 1;
@@ -144,7 +145,7 @@ class _TaskDetailsPageState extends State<TaskDetailsPage> {
                             color: isDone ? Colors.grey : null,
                           )),
                       secondary: IconButton(
-                        tooltip: 'Delete step',
+                        tooltip: isRo ? 'Șterge pasul' : 'Delete step',
                         icon: const Icon(Icons.close_rounded),
                         onPressed: () async {
                           await _db.deleteTaskSubtask(item['id'] as int);
@@ -165,7 +166,7 @@ class _TaskDetailsPageState extends State<TaskDetailsPage> {
                         controller: _subtaskController,
                         textCapitalization: TextCapitalization.sentences,
                         decoration: const InputDecoration(
-                          hintText: 'Add a step...',
+                          hintText: isRo ? 'Adaugă un pas...' : 'Add a step...',
                           prefixIcon: Icon(Icons.add_task_rounded),
                         ),
                         onSubmitted: (_) => _addSubtask(),
@@ -179,7 +180,7 @@ class _TaskDetailsPageState extends State<TaskDetailsPage> {
                   ],
                 ),
                 const SizedBox(height: 24),
-                _sectionTitle('Comments', '${_comments.length}'),
+                _sectionTitle(isRo ? 'Comentarii' : 'Comments', '${_comments.length}'),
                 Row(
                   crossAxisAlignment: CrossAxisAlignment.end,
                   children: [
@@ -190,7 +191,7 @@ class _TaskDetailsPageState extends State<TaskDetailsPage> {
                         maxLines: 4,
                         textCapitalization: TextCapitalization.sentences,
                         decoration: const InputDecoration(
-                          hintText: 'Write a comment...',
+                          hintText: isRo ? 'Scrie un comentariu...' : 'Write a comment...',
                           prefixIcon: Icon(Icons.chat_bubble_outline_rounded),
                         ),
                       ),
@@ -206,7 +207,7 @@ class _TaskDetailsPageState extends State<TaskDetailsPage> {
                 if (_comments.isEmpty)
                   const Padding(
                     padding: EdgeInsets.symmetric(vertical: 12),
-                    child: Text('No comments yet.'),
+                    child: Text(isRo ? 'Nu există comentarii încă.' : 'No comments yet.'),
                   ),
                 ..._comments.map((comment) => Card(
                   margin: const EdgeInsets.only(bottom: 8),
@@ -220,7 +221,7 @@ class _TaskDetailsPageState extends State<TaskDetailsPage> {
                         style: const TextStyle(fontWeight: FontWeight.w700)),
                     subtitle: Text(comment['body'] as String),
                     trailing: IconButton(
-                      tooltip: 'Delete comment',
+                      tooltip: isRo ? 'Șterge comentariul' : 'Delete comment',
                       icon: const Icon(Icons.delete_outline_rounded),
                       onPressed: () async {
                         await _db.deleteTaskComment(comment['id'] as int);
@@ -230,9 +231,9 @@ class _TaskDetailsPageState extends State<TaskDetailsPage> {
                   ),
                 )),
                 const SizedBox(height: 24),
-                _sectionTitle('Activity', '${_activity.length} events'),
+                _sectionTitle(isRo ? 'Activitate' : 'Activity', isRo ? '${_activity.length} evenimente' : '${_activity.length} events'),
                 if (_activity.isEmpty)
-                  const Text('Task activity will appear here.'),
+                  Text(isRo ? 'Activitatea sarcinii va apărea aici.' : 'Task activity will appear here.'),
                 ..._activity.map((event) => ListTile(
                   dense: true,
                   contentPadding: EdgeInsets.zero,
@@ -250,8 +251,8 @@ class _TaskDetailsPageState extends State<TaskDetailsPage> {
                 )),
                 const SizedBox(height: 12),
                 const Text(
-                  'Comments, checklist steps and activity are currently stored on this device. '
-                  'They are not yet included in shared-project live sync.',
+                  isRo ? 'Comentariile, pașii și activitatea sunt stocate momentan pe acest dispozitiv. ' : 'Comments, checklist steps and activity are currently stored on this device. '
+                  isRo ? 'Acestea nu sunt încă sincronizate cu proiectul partajat.' : 'They are not yet included in shared-project live sync.',
                   style: TextStyle(color: Colors.grey, fontSize: 12),
                 ),
               ],
@@ -276,7 +277,7 @@ class _TaskDetailsPageState extends State<TaskDetailsPage> {
   Widget _pill(String value) => Container(
         padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
         decoration: BoxDecoration(
-          color: Colors.white.withOpacity(0.18),
+          color: Colors.white.withValues(alpha: 0.18),
           borderRadius: BorderRadius.circular(20),
         ),
         child: Text(value,
