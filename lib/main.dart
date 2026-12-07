@@ -843,6 +843,7 @@ class _PlannerHomePageState extends State<PlannerHomePage> {
   }
 
   Widget _buildTasksPage() {
+    final isRo = Localizations.localeOf(context).languageCode == 'ro';
     final completed = _tasks.where((task) => task.isDone).length;
     final today = DateUtils.dateOnly(DateTime.now());
     final dueToday = _tasks.where((task) => !task.isDone && task.scheduledDates.any((date) => DateUtils.isSameDay(date, today))).length;
@@ -933,18 +934,18 @@ class _PlannerHomePageState extends State<PlannerHomePage> {
         const SizedBox(height: 18),
         Row(
           children: [
-            Expanded(child: _dashboardMetric('Due today', dueToday.toString(), Icons.today_rounded, const Color(0xFFEAF1FF), const Color(0xFF3868D8))),
+            Expanded(child: _dashboardMetric(isRo ? 'Astăzi' : 'Due today', dueToday.toString(), Icons.today_rounded, const Color(0xFFEAF1FF), const Color(0xFF3868D8))),
             const SizedBox(width: 9),
-            Expanded(child: _dashboardMetric('Overdue', overdue.toString(), Icons.warning_amber_rounded, const Color(0xFFFFEEEE), const Color(0xFFD84B55))),
+            Expanded(child: _dashboardMetric(isRo ? 'Întârziate' : 'Overdue', overdue.toString(), Icons.warning_amber_rounded, const Color(0xFFFFEEEE), const Color(0xFFD84B55))),
             const SizedBox(width: 9),
-            Expanded(child: _dashboardMetric('Priority', urgent.toString(), Icons.bolt_rounded, const Color(0xFFFFF4E5), const Color(0xFFCA7A19))),
+            Expanded(child: _dashboardMetric(isRo ? 'Prioritare' : 'Priority', urgent.toString(), Icons.bolt_rounded, const Color(0xFFFFF4E5), const Color(0xFFCA7A19))),
           ],
         ),
         const SizedBox(height: 22),
         TextField(
           onChanged: (value) => setState(() => _taskSearch = value),
           decoration: const InputDecoration(
-            hintText: 'Search tasks, categories or people',
+            hintText: isRo ? 'Caută sarcini, categorii sau persoane' : 'Search tasks, categories or people',
             prefixIcon: Icon(Icons.search_rounded),
             suffixIcon: Icon(Icons.tune_rounded),
           ),
@@ -953,9 +954,9 @@ class _PlannerHomePageState extends State<PlannerHomePage> {
         Wrap(
           spacing: 8,
           children: [
-            ChoiceChip(label: const Text('All'), selected: _taskFilter == 'all', onSelected: (_) => setState(() => _taskFilter = 'all')),
-            ChoiceChip(label: const Text('To do'), selected: _taskFilter == 'open', onSelected: (_) => setState(() => _taskFilter = 'open')),
-            ChoiceChip(label: const Text('Completed'), selected: _taskFilter == 'done', onSelected: (_) => setState(() => _taskFilter = 'done')),
+            ChoiceChip(label: Text(isRo ? 'Toate' : 'All'), selected: _taskFilter == 'all', onSelected: (_) => setState(() => _taskFilter = 'all')),
+            ChoiceChip(label: Text(isRo ? 'De făcut' : 'To do'), selected: _taskFilter == 'open', onSelected: (_) => setState(() => _taskFilter = 'open')),
+            ChoiceChip(label: Text(isRo ? 'Finalizate' : 'Completed'), selected: _taskFilter == 'done', onSelected: (_) => setState(() => _taskFilter = 'done')),
           ],
         ),
         const SizedBox(height: 22),
@@ -963,7 +964,7 @@ class _PlannerHomePageState extends State<PlannerHomePage> {
           mainAxisAlignment: MainAxisAlignment.spaceBetween,
           children: [
             Text(
-              'My tasks',
+              isRo ? 'Sarcinile mele' : 'My tasks',
               style: Theme.of(context).textTheme.titleLarge?.copyWith(
                     fontWeight: FontWeight.w800,
                   ),
@@ -976,7 +977,7 @@ class _PlannerHomePageState extends State<PlannerHomePage> {
             TextButton.icon(
               onPressed: _addTask,
               icon: const Icon(Icons.add, size: 18),
-              label: const Text('Add new'),
+              label: Text(isRo ? 'Adaugă' : 'Add new'),
             ),
           ],
         ),
@@ -997,9 +998,9 @@ class _PlannerHomePageState extends State<PlannerHomePage> {
             child: Row(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                _kanbanColumn('To do', visibleTasks.where((task) => !task.isDone).toList(), const Color(0xFFEAF1FF)),
+                _kanbanColumn(isRo ? 'De făcut' : 'To do', visibleTasks.where((task) => !task.isDone).toList(), const Color(0xFFEAF1FF)),
                 const SizedBox(width: 12),
-                _kanbanColumn('Completed', visibleTasks.where((task) => task.isDone).toList(), const Color(0xFFE9F8F0)),
+                _kanbanColumn(isRo ? 'Finalizate' : 'Completed', visibleTasks.where((task) => task.isDone).toList(), const Color(0xFFE9F8F0)),
               ],
             ),
           )
