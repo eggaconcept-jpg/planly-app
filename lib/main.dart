@@ -1140,7 +1140,7 @@ class _PlanlyBannerAdState extends State<PlanlyBannerAd> {
     if (!mounted || !Platform.isAndroid) return;
 
     const size = AdSize.banner;
-    if (!mounted || size == null) return;
+    if (!mounted) return;
 
     final banner = BannerAd(
       adUnitId: _adUnitId,
