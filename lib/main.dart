@@ -389,6 +389,8 @@ class _PlannerHomePageState extends State<PlannerHomePage> {
   bool _isLoading = true;
   List<Map<String, Object?>> _sharedProjects = [];
   int _selectedTab = 0;
+  String _taskSearch = '';
+  String _taskFilter = 'all';
   DateTime _visibleMonth = DateUtils.dateOnly(DateTime.now());
   DateTime _selectedDate = DateUtils.dateOnly(DateTime.now());
   StreamSubscription<void>? _databaseChanges;
@@ -786,8 +788,39 @@ class _PlannerHomePageState extends State<PlannerHomePage> {
     );
   }
 
+  Widget _dashboardMetric(String label, String value, IconData icon, Color background, Color foreground) {
+    return Container(
+      padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 13),
+      decoration: BoxDecoration(color: background, borderRadius: BorderRadius.circular(18)),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Icon(icon, color: foreground, size: 19),
+          const SizedBox(height: 8),
+          Text(value, style: TextStyle(color: foreground, fontSize: 22, fontWeight: FontWeight.w800)),
+          Text(label, maxLines: 1, overflow: TextOverflow.ellipsis,
+              style: TextStyle(color: foreground, fontSize: 11, fontWeight: FontWeight.w600)),
+        ],
+      ),
+    );
+  }
+
   Widget _buildTasksPage() {
     final completed = _tasks.where((task) => task.isDone).length;
+    final today = DateUtils.dateOnly(DateTime.now());
+    final dueToday = _tasks.where((task) => !task.isDone && task.scheduledDates.any((date) => DateUtils.isSameDay(date, today))).length;
+    final overdue = _tasks.where((task) => !task.isDone && task.scheduledDates.any((date) => DateUtils.dateOnly(date).isBefore(today))).length;
+    final urgent = _tasks.where((task) => !task.isDone && (task.priority == 'urgent' || task.priority == 'high')).length;
+    final visibleTasks = _tasks.where((task) {
+      final query = _taskSearch.trim().toLowerCase();
+      final matchesQuery = query.isEmpty || task.title.toLowerCase().contains(query) ||
+          task.category.toLowerCase().contains(query) ||
+          (task.assignedTo ?? '').toLowerCase().contains(query);
+      final matchesFilter = _taskFilter == 'all' ||
+          (_taskFilter == 'open' && !task.isDone) ||
+          (_taskFilter == 'done' && task.isDone);
+      return matchesQuery && matchesFilter;
+    }).toList();
     return ListView(
       padding: const EdgeInsets.fromLTRB(20, 12, 20, 100),
       children: [
@@ -860,7 +893,35 @@ class _PlannerHomePageState extends State<PlannerHomePage> {
             ],
           ),
         ),
-        const SizedBox(height: 28),
+        const SizedBox(height: 18),
+        Row(
+          children: [
+            Expanded(child: _dashboardMetric('Due today', dueToday.toString(), Icons.today_rounded, const Color(0xFFEAF1FF), const Color(0xFF3868D8))),
+            const SizedBox(width: 9),
+            Expanded(child: _dashboardMetric('Overdue', overdue.toString(), Icons.warning_amber_rounded, const Color(0xFFFFEEEE), const Color(0xFFD84B55))),
+            const SizedBox(width: 9),
+            Expanded(child: _dashboardMetric('Priority', urgent.toString(), Icons.bolt_rounded, const Color(0xFFFFF4E5), const Color(0xFFCA7A19))),
+          ],
+        ),
+        const SizedBox(height: 22),
+        TextField(
+          onChanged: (value) => setState(() => _taskSearch = value),
+          decoration: const InputDecoration(
+            hintText: 'Search tasks, categories or people',
+            prefixIcon: Icon(Icons.search_rounded),
+            suffixIcon: Icon(Icons.tune_rounded),
+          ),
+        ),
+        const SizedBox(height: 10),
+        Wrap(
+          spacing: 8,
+          children: [
+            ChoiceChip(label: const Text('All'), selected: _taskFilter == 'all', onSelected: (_) => setState(() => _taskFilter = 'all')),
+            ChoiceChip(label: const Text('To do'), selected: _taskFilter == 'open', onSelected: (_) => setState(() => _taskFilter = 'open')),
+            ChoiceChip(label: const Text('Completed'), selected: _taskFilter == 'done', onSelected: (_) => setState(() => _taskFilter = 'done')),
+          ],
+        ),
+        const SizedBox(height: 22),
         Row(
           mainAxisAlignment: MainAxisAlignment.spaceBetween,
           children: [
@@ -883,8 +944,13 @@ class _PlannerHomePageState extends State<PlannerHomePage> {
             padding: EdgeInsets.symmetric(vertical: 28),
             child: Center(child: Text('No tasks yet. Add your first one!')),
           )
+        else if (visibleTasks.isEmpty)
+          const Padding(
+            padding: EdgeInsets.symmetric(vertical: 24),
+            child: Center(child: Text('No tasks match your search or filter.')),
+          )
         else
-          ..._tasks.map(_buildTaskCard),
+          ...visibleTasks.map(_buildTaskCard),
         const SizedBox(height: 18),
         Text(
           'Plan together',
