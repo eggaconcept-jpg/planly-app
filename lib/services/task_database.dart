@@ -730,6 +730,11 @@ class TaskDatabase {
     return {
       'workspace_id': workspaceId,
       'personal_tasks': personal.map((row) => Map<String, dynamic>.from(row)).toList(),
+      'task_extras': {
+        'subtasks': await db.rawQuery('SELECT s.* FROM task_subtasks s INNER JOIN tasks t ON t.task_uuid = s.task_uuid WHERE t.is_shared = 1'),
+        'comments': await db.rawQuery('SELECT c.* FROM task_comments c INNER JOIN tasks t ON t.task_uuid = c.task_uuid WHERE t.is_shared = 1'),
+        'activity': await db.rawQuery('SELECT a.* FROM task_activity a INNER JOIN tasks t ON t.task_uuid = a.task_uuid WHERE t.is_shared = 1'),
+      },
       'projects': projectSnapshots,
     };
   }
@@ -779,6 +784,47 @@ class TaskDatabase {
         }
       }
     });
+    final rawExtras = snapshot['task_extras'];
+    if (rawExtras is Map) {
+      await db.transaction((txn) async {
+        const extraTables = {
+          'subtasks': 'task_subtasks',
+          'comments': 'task_comments',
+          'activity': 'task_activity',
+        };
+        const columns = {
+          'subtasks': ['item_uuid', 'task_uuid', 'title', 'is_done', 'position', 'created_at', 'updated_at', 'is_deleted'],
+          'comments': ['item_uuid', 'task_uuid', 'author', 'body', 'created_at', 'updated_at', 'is_deleted'],
+          'activity': ['item_uuid', 'task_uuid', 'actor', 'action', 'details', 'created_at'],
+        };
+        for (final entry in extraTables.entries) {
+          final remoteRows = (rawExtras[entry.key] as List? ?? const [])
+              .whereType<Map>()
+              .map((row) => Map<String, dynamic>.from(row));
+          for (final remote in remoteRows) {
+            final itemUuid = remote['item_uuid'] as String?;
+            final taskUuid = remote['task_uuid'] as String?;
+            if (itemUuid == null || itemUuid.isEmpty || taskUuid == null || taskUuid.isEmpty) continue;
+            final localRows = await txn.query(entry.value,
+                where: 'item_uuid = ?', whereArgs: [itemUuid], limit: 1);
+            final values = <String, Object?>{
+              for (final column in columns[entry.key]!)
+                if (remote.containsKey(column)) column: remote[column],
+            };
+            if (localRows.isEmpty) {
+              await txn.insert(entry.value, values, conflictAlgorithm: ConflictAlgorithm.ignore);
+            } else if (entry.key != 'activity') {
+              final localUpdated = localRows.first['updated_at'] as String? ?? '';
+              final remoteUpdated = values['updated_at'] as String? ?? '';
+              if (_isRemoteNewer(remoteUpdated, localUpdated)) {
+                await txn.update(entry.value, values,
+                    where: 'item_uuid = ?', whereArgs: [itemUuid]);
+              }
+            }
+          }
+        }
+      });
+    }
     final projects = (snapshot['projects'] as List? ?? const []).whereType<Map>();
     for (final project in projects) {
       await mergeProjectSnapshot(Map<String, dynamic>.from(project));
