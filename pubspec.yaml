@@ -1,5 +1,5 @@
-name: planly
-description: A cross-platform task planner with shared lists and reminders.
+name: worklio
+description: Worklio — colorful cross-platform task planning and collaboration.
 publish_to: 'none'
 version: 0.1.0+1
 
