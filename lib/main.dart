@@ -95,16 +95,20 @@ class WorklioLogoMark extends StatelessWidget {
   final double size;
 
   @override
-  Widget build(BuildContext context) => Container(
-    width: size,
-    height: size,
-    decoration: BoxDecoration(
-      color: const Color(0xFFF0F1FF),
-      borderRadius: BorderRadius.circular(size * 0.27),
-      border: Border.all(color: const Color(0xFFE1E5FF)),
+  Widget build(BuildContext context) => ClipRRect(
+    borderRadius: BorderRadius.circular(size * 0.22),
+    child: Image.asset(
+      'assets/worklio_logo_original.jpg',
+      width: size,
+      height: size,
+      fit: BoxFit.contain,
+      errorBuilder: (_, __, ___) => Image.asset(
+        'assets/worklio_logo.svg',
+        width: size,
+        height: size,
+        fit: BoxFit.contain,
+      ),
     ),
-    padding: EdgeInsets.all(size * 0.12),
-    child: SvgPicture.asset('assets/worklio_icon.svg', fit: BoxFit.contain),
   );
 }
 
