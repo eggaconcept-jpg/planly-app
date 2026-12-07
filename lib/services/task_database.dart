@@ -11,7 +11,7 @@ class TaskDatabase {
 
   static final TaskDatabase instance = TaskDatabase._();
   static const _databaseName = 'planly.db';
-  static const _databaseVersion = 6;
+  static const _databaseVersion = 7;
   static const _uuid = Uuid();
   Database? _database;
 
@@ -35,6 +35,7 @@ class TaskDatabase {
             created_at TEXT NOT NULL,
             due_at TEXT,
             due_dates TEXT,
+            completed_dates TEXT,
             reminder_at TEXT,
             assigned_to TEXT
           )
@@ -91,6 +92,12 @@ class TaskDatabase {
             await db.execute('ALTER TABLE shared_project_tasks ADD COLUMN assigned_to TEXT');
           }
         }
+        if (oldVersion < 7) {
+          await db.execute('ALTER TABLE tasks ADD COLUMN completed_dates TEXT');
+          if (oldVersion >= 3) {
+            await db.execute('ALTER TABLE shared_project_tasks ADD COLUMN completed_dates TEXT');
+          }
+        }
       },
     );
     return _database!;
@@ -117,6 +124,7 @@ class TaskDatabase {
         completed_by TEXT,
         completed_at TEXT,
         due_dates TEXT,
+        completed_dates TEXT,
         assigned_to TEXT,
         task_uuid TEXT,
         updated_at TEXT,
@@ -195,6 +203,16 @@ class TaskDatabase {
     final db = await database;
     await db.update('tasks', task.toMap()..remove('id'),
         where: 'id = ?', whereArgs: [task.id]);
+  }
+
+  Future<void> setTaskDateDone(PlanlyTask task, DateTime date, bool isDone) async {
+    if (task.id == null) return;
+    final completed = task.completedDates.where((item) =>
+      !(item.year == date.year && item.month == date.month && item.day == date.day)).toList();
+    if (isDone) completed.add(DateTime(date.year, date.month, date.day));
+    final allDone = task.scheduledDates.isNotEmpty && task.scheduledDates.every((scheduled) =>
+      completed.any((item) => item.year == scheduled.year && item.month == scheduled.month && item.day == scheduled.day));
+    await updateTask(task.copyWith(isDone: allDone, completedDates: completed));
   }
 
   Future<void> clearAllTasks() async {
@@ -298,6 +316,7 @@ class TaskDatabase {
           'created_by': createdBy,
           'assigned_to': task.assignedTo,
           'due_dates': jsonEncode(task.scheduledDates.map((date) => date.toIso8601String()).toList()),
+          'completed_dates': jsonEncode(task.completedDates.map((date) => date.toIso8601String()).toList()),
         });
       }
       await txn.update('shared_projects', {'updated_at': _now()},
@@ -311,6 +330,34 @@ class TaskDatabase {
       'is_done': isDone ? 1 : 0,
       'completed_by': isDone ? participantName : null,
       'completed_at': isDone ? _now() : null,
+      'updated_at': _now(),
+    }, where: 'id = ?', whereArgs: [taskId]);
+  }
+
+  Future<void> setProjectTaskDateDone(int taskId, DateTime date, bool isDone, String participantName) async {
+    final db = await database;
+    final rows = await db.query('shared_project_tasks', where: 'id = ?', whereArgs: [taskId], limit: 1);
+    if (rows.isEmpty) return;
+    final row = rows.first;
+    final dates = <DateTime>[];
+    final rawDates = row['due_dates'] as String?;
+    if (rawDates != null && rawDates.isNotEmpty) {
+      try { dates.addAll((jsonDecode(rawDates) as List).whereType<String>().map(DateTime.parse)); } catch (_) {}
+    }
+    final completed = <DateTime>[];
+    final rawCompleted = row['completed_dates'] as String?;
+    if (rawCompleted != null && rawCompleted.isNotEmpty) {
+      try { completed.addAll((jsonDecode(rawCompleted) as List).whereType<String>().map(DateTime.parse)); } catch (_) {}
+    }
+    completed.removeWhere((item) => item.year == date.year && item.month == date.month && item.day == date.day);
+    if (isDone) completed.add(DateTime(date.year, date.month, date.day));
+    final allDone = dates.isNotEmpty && dates.every((scheduled) => completed.any((item) =>
+      item.year == scheduled.year && item.month == scheduled.month && item.day == scheduled.day));
+    await db.update('shared_project_tasks', {
+      'completed_dates': jsonEncode(completed.map((item) => item.toIso8601String()).toList()),
+      'is_done': allDone ? 1 : 0,
+      'completed_by': allDone ? participantName : null,
+      'completed_at': allDone ? _now() : null,
       'updated_at': _now(),
     }, where: 'id = ?', whereArgs: [taskId]);
   }
@@ -386,6 +433,7 @@ class TaskDatabase {
           'completed_by': remote['completed_by'],
           'completed_at': remote['completed_at'],
           'due_dates': remote['due_dates'],
+          'completed_dates': remote['completed_dates'],
           'assigned_to': remote['assigned_to'],
           'updated_at': remote['updated_at'] ?? _now(),
           'is_deleted': remote['is_deleted'] == 1 || remote['is_deleted'] == true ? 1 : 0,
