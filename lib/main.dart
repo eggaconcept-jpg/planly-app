@@ -779,8 +779,8 @@ class _PlannerHomePageState extends State<PlannerHomePage> {
   }
 
   Future<void> _toggleTask(PlanlyTask task, bool isDone) async {
-    final updated = task.copyWith(isDone: isDone);
-    await _database.updateTask(updated);
+    final actor = await _database.getParticipantName() ?? 'You';
+    await _database.setTaskDone(task, isDone, actor: actor);
     if (task.id != null) {
       if (isDone) {
         await NotificationService.instance.cancelReminder(task.id!);
@@ -793,19 +793,12 @@ class _PlannerHomePageState extends State<PlannerHomePage> {
       }
     }
     if (!mounted) return;
-    setState(() {
-      _tasks = _tasks
-          .map((item) => item.id == task.id ? updated : item)
-          .toList()
-        ..sort((a, b) {
-          if (a.isDone != b.isDone) return a.isDone ? 1 : -1;
-          return b.createdAt.compareTo(a.createdAt);
-        });
-    });
+    await _loadTasks();
   }
 
   Future<void> _toggleTaskDate(PlanlyTask task, DateTime date, bool isDone) async {
-    await _database.setTaskDateDone(task, date, isDone);
+    final actor = await _database.getParticipantName() ?? 'You';
+    await _database.setTaskDateDone(task, date, isDone, actor: actor);
     if (!mounted) return;
     await _loadTasks();
   }
@@ -853,11 +846,14 @@ class _PlannerHomePageState extends State<PlannerHomePage> {
               color: task.isDone ? Colors.grey : null,
             )),
             subtitle: (task.assignedTo == null || task.assignedTo!.trim().isEmpty) &&
+                    (task.createdBy == null || task.createdBy!.trim().isEmpty) &&
                     task.category.isEmpty && task.priority == 'normal' && task.recurrence == 'none'
                 ? null
                 : Column(
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
+                      if (task.createdBy != null && task.createdBy!.trim().isNotEmpty)
+                        Text('Added by: ${task.createdBy}'),
                       if (task.assignedTo != null && task.assignedTo!.trim().isNotEmpty)
                         Text('Assigned to: ${task.assignedTo}'),
                       if (task.category.isNotEmpty) Text('Category: ${task.category}'),
@@ -888,6 +884,9 @@ class _PlannerHomePageState extends State<PlannerHomePage> {
               value: task.isDone,
               onChanged: (value) => _toggleTask(task, value ?? false),
               title: const Text('Completed'),
+              subtitle: task.isDone && task.completedByDates['__task__'] != null
+                  ? Text('Completed by: ${task.completedByDates['__task__']}')
+                  : null,
               controlAffinity: ListTileControlAffinity.leading,
             )
           else
@@ -897,7 +896,9 @@ class _PlannerHomePageState extends State<PlannerHomePage> {
               onChanged: (value) => _toggleTaskDate(task, date, value ?? false),
               title: Text(_dateLabel(date)),
               controlAffinity: ListTileControlAffinity.leading,
-              subtitle: const Text('Mark this day separately'),
+              subtitle: task.isScheduledDateDone(date)
+                  ? Text('Completed by: ${task.completedByDates['${date.year.toString().padLeft(4, '0')}-${date.month.toString().padLeft(2, '0')}-${date.day.toString().padLeft(2, '0')}'] ?? 'You'}')
+                  : const Text('Mark this day separately'),
             )),
         ],
       ),
