@@ -565,7 +565,7 @@ class TaskDatabase {
         projectId = localProjects.first['id'] as int;
         final localUpdated = localProjects.first['updated_at'] as String? ?? '';
         final remoteUpdated = remoteProject['updated_at'] as String? ?? '';
-        if (remoteUpdated.compareTo(localUpdated) > 0) {
+        if (_isRemoteNewer(remoteUpdated, localUpdated)) {
           await txn.update('shared_projects', {
             'name': remoteProject['name'] ?? localProjects.first['name'],
             'updated_at': remoteUpdated,
@@ -606,7 +606,7 @@ class TaskDatabase {
         } else {
           final localUpdated = localRows.first['updated_at'] as String? ?? '';
           final remoteUpdated = values['updated_at'] as String;
-          if (remoteUpdated.compareTo(localUpdated) > 0) {
+          if (_isRemoteNewer(remoteUpdated, localUpdated)) {
             await txn.update('shared_project_tasks', values,
                 where: 'task_uuid = ?', whereArgs: [taskUuid]);
           }
