@@ -86,7 +86,6 @@ class TaskDatabase {
         if (oldVersion < 6) {
           await db.execute('ALTER TABLE tasks ADD COLUMN due_dates TEXT');
           await db.execute('ALTER TABLE tasks ADD COLUMN assigned_to TEXT');
-          await db.execute('UPDATE tasks SET due_dates = '["' || due_at || '"]' WHERE due_at IS NOT NULL AND due_dates IS NULL');
           if (oldVersion >= 3) {
             await db.execute('ALTER TABLE shared_project_tasks ADD COLUMN due_dates TEXT');
             await db.execute('ALTER TABLE shared_project_tasks ADD COLUMN assigned_to TEXT');
