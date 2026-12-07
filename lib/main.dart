@@ -907,12 +907,14 @@ class _PlannerHomePageState extends State<PlannerHomePage> {
 
     var projectId = int.tryParse(await _database.getSetting('complete_plan_project_id') ?? '');
     final projects = await _database.getSharedProjects();
-    if (projectId == null || !projects.any((project) => project['id'] == projectId)) {
+    final createNewPlan = projectId == null ||
+        !projects.any((project) => project['id'] == projectId);
+    if (createNewPlan) {
       projectId = await _database.addSharedProject('My complete plan');
       await _database.saveSetting('complete_plan_project_id', projectId.toString());
+      final participantName = await _database.getParticipantName() ?? 'Plan owner';
+      await _database.replaceProjectTasksFromPlan(projectId, _tasks, participantName);
     }
-    final participantName = await _database.getParticipantName() ?? 'Plan owner';
-    await _database.replaceProjectTasksFromPlan(projectId, _tasks, participantName);
     await _loadSharedProjects();
     if (!mounted) return;
     Navigator.of(context).push(MaterialPageRoute(
@@ -923,7 +925,7 @@ class _PlannerHomePageState extends State<PlannerHomePage> {
       ),
     ));
     ScaffoldMessenger.of(context).showSnackBar(
-      const SnackBar(content: Text('All current personal tasks were copied into one shared plan. Invite others from the share icon.')),
+      const SnackBar(content: Text('Your complete plan is ready. Invite others from the share icon. The shared copy is independent of your personal task list.')),
     );
   }
 
