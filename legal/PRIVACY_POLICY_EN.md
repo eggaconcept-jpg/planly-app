@@ -1,5 +1,5 @@
 # Worklio Privacy Policy
-**Working version 0.3 — technical and legal review draft; do not publish until the marked items are completed.**  
+**Working version 0.4 — technical and legal review draft; do not publish until the marked items are completed.**  
 **Controller:** Toma Adina, an individual. The geographic contact address must be completed before public distribution.  
 **Privacy contact:** adinatoma365@gmail.com  
 **Effective date:** [complete before publication]
