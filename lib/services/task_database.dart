@@ -313,13 +313,15 @@ class TaskDatabase {
     final rows = await db.query('shared_projects',
         columns: ['id'], where: 'share_id = ?', whereArgs: [shareId], limit: 1);
     if (rows.isNotEmpty) return rows.first['id'] as int;
-    return db.insert('shared_projects', {
+    final id = await db.insert('shared_projects', {
       'name': name,
       'created_at': _now(),
       'updated_at': _now(),
       'share_id': shareId,
       'is_deleted': 0,
     });
+    _notifyChanged();
+    return id;
   }
 
   Future<String?> getProjectShareId(int projectId) async {
