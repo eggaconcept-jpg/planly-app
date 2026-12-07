@@ -1,7 +1,7 @@
-name: Build Planly for Android
+name: Build Worklio for Android
 
 concurrency:
-  group: planly-${{ github.workflow }}-${{ github.ref }}
+  group: worklio-${{ github.workflow }}-${{ github.ref }}
   cancel-in-progress: true
 
 on:
@@ -36,7 +36,7 @@ jobs:
       - name: Upload APK
         uses: actions/upload-artifact@v4
         with:
-          name: planly-android-apk
+          name: worklio-android-apk
           path: build/app/outputs/flutter-apk/app-release.apk
           if-no-files-found: error
           retention-days: 30
