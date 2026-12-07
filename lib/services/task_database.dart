@@ -12,7 +12,7 @@ class TaskDatabase {
 
   static final TaskDatabase instance = TaskDatabase._();
   static const _databaseName = 'planly.db';
-  static const _databaseVersion = 9;
+  static const _databaseVersion = 10;
   final StreamController<void> _changes = StreamController<void>.broadcast();
   final StreamController<void> _remoteChanges = StreamController<void>.broadcast();
   Stream<void> get changes => _changes.stream;
@@ -60,7 +60,8 @@ class TaskDatabase {
             recurrence_end TEXT,
             task_uuid TEXT,
             updated_at TEXT,
-            is_deleted INTEGER NOT NULL DEFAULT 0
+            is_deleted INTEGER NOT NULL DEFAULT 0,
+            is_shared INTEGER NOT NULL DEFAULT 0
           )
         ''');
         await _createProjectTables(db);
@@ -147,6 +148,10 @@ class TaskDatabase {
           }
           await db.execute('CREATE UNIQUE INDEX IF NOT EXISTS idx_tasks_task_uuid ON tasks(task_uuid)');
         }
+        if (oldVersion < 10) {
+          await db.execute('ALTER TABLE tasks ADD COLUMN is_shared INTEGER NOT NULL DEFAULT 0');
+          await db.execute('ALTER TABLE shared_projects ADD COLUMN is_workspace_shared INTEGER NOT NULL DEFAULT 0');
+        }
       },
     );
     return _database!;
@@ -160,7 +165,8 @@ class TaskDatabase {
         created_at TEXT NOT NULL,
         share_id TEXT,
         updated_at TEXT,
-        is_deleted INTEGER NOT NULL DEFAULT 0
+        is_deleted INTEGER NOT NULL DEFAULT 0,
+        is_workspace_shared INTEGER NOT NULL DEFAULT 0
       )
     ''');
     await db.execute('''
@@ -252,7 +258,8 @@ class TaskDatabase {
       recurrence: recurrence,
       recurrenceEnd: recurrenceEnd,
     );
-    final id = await db.insert('tasks', task.toMap()..addAll({'task_uuid': _uuid.v4(), 'updated_at': _now(), 'is_deleted': 0}));
+    final isShared = await getSetting('workspace_share_active') == '1';
+    final id = await db.insert('tasks', task.toMap()..addAll({'task_uuid': _uuid.v4(), 'updated_at': _now(), 'is_deleted': 0, 'is_shared': isShared ? 1 : 0}));
     _notifyChanged();
     return task.copyWith(id: id);
   }
@@ -260,9 +267,9 @@ class TaskDatabase {
   Future<void> updateTask(PlanlyTask task) async {
     if (task.id == null) return;
     final db = await database;
-    final rows = await db.query('tasks', columns: ['task_uuid'], where: 'id = ?', whereArgs: [task.id], limit: 1);
+    final rows = await db.query('tasks', columns: ['task_uuid', 'is_shared'], where: 'id = ?', whereArgs: [task.id], limit: 1);
     if (rows.isEmpty) return;
-    await db.update('tasks', task.toMap()..remove('id')..addAll({'task_uuid': rows.first['task_uuid'] ?? _uuid.v4(), 'updated_at': _now(), 'is_deleted': 0}),
+    await db.update('tasks', task.toMap()..remove('id')..addAll({'task_uuid': rows.first['task_uuid'] ?? _uuid.v4(), 'updated_at': _now(), 'is_deleted': 0, 'is_shared': rows.first['is_shared'] ?? 0}),
         where: 'id = ?', whereArgs: [task.id]);
     _notifyChanged();
   }
@@ -297,12 +304,14 @@ class TaskDatabase {
   Future<int> addSharedProject(String name) async {
     final db = await database;
     final now = _now();
+    final activeWorkspace = await getSetting('workspace_share_active') == '1';
     final id = await db.insert('shared_projects', {
       'name': name,
       'created_at': now,
       'updated_at': now,
       'share_id': _uuid.v4(),
       'is_deleted': 0,
+      'is_workspace_shared': activeWorkspace ? 1 : 0,
     });
     _notifyChanged();
     return id;
@@ -313,12 +322,14 @@ class TaskDatabase {
     final rows = await db.query('shared_projects',
         columns: ['id'], where: 'share_id = ?', whereArgs: [shareId], limit: 1);
     if (rows.isNotEmpty) return rows.first['id'] as int;
+    final activeWorkspace = await getSetting('workspace_share_active') == '1';
     final id = await db.insert('shared_projects', {
       'name': name,
       'created_at': _now(),
       'updated_at': _now(),
       'share_id': shareId,
       'is_deleted': 0,
+      'is_workspace_shared': activeWorkspace ? 1 : 0,
     });
     _notifyChanged();
     return id;
@@ -469,6 +480,20 @@ class TaskDatabase {
     };
   }
 
+  Future<void> prepareWorkspaceOwnerShare() async {
+    final db = await database;
+    await db.transaction((txn) async {
+      await txn.update('tasks', {'is_shared': 1});
+      await txn.update('shared_projects', {'is_workspace_shared': 1});
+    });
+    await saveSetting('workspace_share_active', '1');
+    _notifyChanged();
+  }
+
+  Future<void> activateWorkspaceMembership() async {
+    await saveSetting('workspace_share_active', '1');
+  }
+
   Future<String> getOrCreateWorkspaceShareId() async {
     final existing = await getSetting('workspace_share_id');
     if (existing != null && existing.isNotEmpty) return existing;
@@ -480,8 +505,8 @@ class TaskDatabase {
   Future<Map<String, dynamic>> getWorkspaceSnapshot() async {
     final db = await database;
     final workspaceId = await getOrCreateWorkspaceShareId();
-    final personal = await db.query('tasks');
-    final projectRows = await db.query('shared_projects');
+    final personal = await db.query('tasks', where: 'is_shared = 1');
+    final projectRows = await db.query('shared_projects', where: 'is_workspace_shared = 1');
     final projectSnapshots = <Map<String, dynamic>>[];
     for (final row in projectRows) {
       final snapshot = await getProjectSnapshot(row['id'] as int);
@@ -524,6 +549,7 @@ class TaskDatabase {
           'task_uuid': uuid,
           'updated_at': remote['updated_at'] ?? _now(),
           'is_deleted': remote['is_deleted'] == 1 || remote['is_deleted'] == true ? 1 : 0,
+          'is_shared': 1,
         };
         if (local.isEmpty) {
           await txn.insert('tasks', values);
@@ -562,6 +588,7 @@ class TaskDatabase {
           'updated_at': remoteProject['updated_at'] ?? _now(),
           'share_id': shareId,
           'is_deleted': remoteProject['is_deleted'] == 1 || remoteProject['is_deleted'] == true ? 1 : 0,
+          'is_workspace_shared': 1,
         });
       } else {
         projectId = localProjects.first['id'] as int;
@@ -572,6 +599,7 @@ class TaskDatabase {
             'name': remoteProject['name'] ?? localProjects.first['name'],
             'updated_at': remoteUpdated,
             'is_deleted': remoteProject['is_deleted'] == 1 || remoteProject['is_deleted'] == true ? 1 : 0,
+            'is_workspace_shared': 1,
           }, where: 'id = ?', whereArgs: [projectId]);
         }
       }
