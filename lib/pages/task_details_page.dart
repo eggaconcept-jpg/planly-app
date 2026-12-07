@@ -1,10 +1,12 @@
+import 'dart:async';
+
 import 'package:flutter/material.dart';
 
 import '../models/planly_task.dart';
 import '../services/task_database.dart';
 
-/// Local-first detail view. Collaboration metadata is kept on-device until
-/// the relay snapshot protocol is extended to carry these records.
+/// Task details for the local-first planner. Shared workspace tasks synchronize
+/// checklist steps, comments and activity through the workspace snapshot.
 class TaskDetailsPage extends StatefulWidget {
   const TaskDetailsPage({super.key, required this.task});
 
@@ -22,15 +24,18 @@ class _TaskDetailsPageState extends State<TaskDetailsPage> {
   List<Map<String, Object?>> _comments = [];
   List<Map<String, Object?>> _activity = [];
   bool _loading = true;
+  StreamSubscription<void>? _remoteChanges;
 
   @override
   void initState() {
     super.initState();
+    _remoteChanges = _db.remoteChanges.listen((_) => _load());
     _load();
   }
 
   @override
   void dispose() {
+    _remoteChanges?.cancel();
     _subtaskController.dispose();
     _commentController.dispose();
     super.dispose();
@@ -251,8 +256,8 @@ class _TaskDetailsPageState extends State<TaskDetailsPage> {
                 )),
                 const SizedBox(height: 12),
                 Text(
-                  (isRo ? 'Comentariile, pașii și activitatea sunt stocate momentan pe acest dispozitiv. ' : 'Comments, checklist steps and activity are currently stored on this device. ') +
-                  (isRo ? 'Acestea nu sunt încă sincronizate cu proiectul partajat.' : 'They are not yet included in shared-project live sync.'),
+                  (isRo ? 'Pentru sarcinile dintr-un spațiu partajat, pașii, comentariile și activitatea se sincronizează cu ceilalți membri. ' : 'For tasks in a shared workspace, checklist steps, comments and activity sync with other members. ') +
+                  (isRo ? 'Fișierele atașate rămân stocate local pe acest dispozitiv.' : 'Attached files remain stored locally on this device.'),
                   style: TextStyle(color: Colors.grey, fontSize: 12),
                 ),
               ],
