@@ -16,6 +16,7 @@ class WorkspaceSyncService {
   StreamSubscription<void>? _databaseChanges;
   String? _workspaceId;
   bool _sending = false;
+  bool _sendPending = false;
 
   bool get isConnected => _peer?.isConnectedToRoom ?? false;
 
@@ -59,11 +60,16 @@ class WorkspaceSyncService {
 
   Future<void> _broadcast(TaskDatabase database) async {
     final peer = _peer;
-    if (peer == null || !peer.isConnectedToRoom || _sending) return;
+    if (peer == null || !peer.isConnectedToRoom) return;
+    _sendPending = true;
+    if (_sending) return;
     _sending = true;
     try {
-      final snapshot = await database.getWorkspaceSnapshot();
-      await peer.sendProjectPacket({'type': 'snapshot', 'snapshot': snapshot});
+      while (_sendPending && identical(peer, _peer) && peer.isConnectedToRoom) {
+        _sendPending = false;
+        final snapshot = await database.getWorkspaceSnapshot();
+        await peer.sendProjectPacket({'type': 'snapshot', 'snapshot': snapshot});
+      }
     } catch (_) {
       // A temporary connection or serialization issue must not block local work.
     } finally {
