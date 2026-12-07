@@ -560,6 +560,8 @@ class TaskDatabase {
           final remoteUpdated = values['updated_at'] as String;
           if (_isRemoteNewer(remoteUpdated, localUpdated)) {
             await txn.update('tasks', values, where: 'task_uuid = ?', whereArgs: [uuid]);
+          } else {
+            await txn.update('tasks', {'is_shared': 1}, where: 'task_uuid = ?', whereArgs: [uuid]);
           }
         }
       }
@@ -594,6 +596,8 @@ class TaskDatabase {
         });
       } else {
         projectId = localProjects.first['id'] as int;
+        await txn.update('shared_projects', {'is_workspace_shared': 1},
+            where: 'id = ?', whereArgs: [projectId]);
         final localUpdated = localProjects.first['updated_at'] as String? ?? '';
         final remoteUpdated = remoteProject['updated_at'] as String? ?? '';
         if (_isRemoteNewer(remoteUpdated, localUpdated)) {
