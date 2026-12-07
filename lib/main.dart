@@ -158,7 +158,7 @@ class _PlanlyAppState extends State<PlanlyApp> {
   Future<void> _handleIncomingLink(Uri uri) async {
     if (!['planly', 'worklio'].contains(uri.scheme) || uri.host != 'join') return;
     final database = TaskDatabase.instance;
-    final accepted = await database.getSetting('legal_acceptance_v2');
+    final accepted = await database.getSetting('legal_acceptance_v3');
     if (accepted == null || accepted.isEmpty) {
       await database.saveSetting('pending_invite', uri.toString());
       return;
@@ -225,7 +225,7 @@ class _ConsentGateState extends State<ConsentGate> {
   }
 
   Future<void> _loadAcceptance() async {
-    final accepted = await TaskDatabase.instance.getSetting('legal_acceptance_v2');
+    final accepted = await TaskDatabase.instance.getSetting('legal_acceptance_v3');
     if (!mounted) return;
     setState(() {
       _accepted = accepted != null && accepted.isNotEmpty;
@@ -237,8 +237,13 @@ class _ConsentGateState extends State<ConsentGate> {
     if (!_checked) return;
     final database = TaskDatabase.instance;
     await database.saveSetting(
-      'legal_acceptance_v2',
-      DateTime.now().toUtc().toIso8601String(),
+      'legal_acceptance_v3',
+      jsonEncode({
+        'acceptedAt': DateTime.now().toUtc().toIso8601String(),
+        'termsVersion': '0.3',
+        'privacyVersion': '0.3',
+        'language': Localizations.localeOf(context).languageCode,
+      }),
     );
     if (mounted) setState(() => _accepted = true);
     final pending = await database.getSetting('pending_invite');
