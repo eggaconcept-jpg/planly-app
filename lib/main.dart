@@ -208,7 +208,7 @@ class _ConsentGateState extends State<ConsentGate> {
               shrinkWrap: true,
               children: [
                 const SizedBox(height: 32),
-                SvgPicture.asset('assets/worklio_logo.svg', width: 250, height: 250),
+                Image.asset('assets/worklio_logo_original.jpg', width: 250, height: 250, fit: BoxFit.contain),
                 const SizedBox(height: 20),
                 Text(
                   'Worklio',
