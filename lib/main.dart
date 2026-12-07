@@ -26,9 +26,58 @@ Future<void> main() async {
   runApp(const PlanlyApp());
 }
 
+
+class WorklioLogoMark extends StatelessWidget {
+  const WorklioLogoMark({super.key, this.size = 48});
+  final double size;
+
+  @override
+  Widget build(BuildContext context) => Container(
+    width: size,
+    height: size,
+    decoration: BoxDecoration(
+      color: const Color(0xFFF0F1FF),
+      borderRadius: BorderRadius.circular(size * 0.27),
+      border: Border.all(color: const Color(0xFFE1E5FF)),
+    ),
+    padding: EdgeInsets.all(size * 0.12),
+    child: CustomPaint(painter: _WorklioMarkPainter()),
+  );
+}
+
+class _WorklioMarkPainter extends CustomPainter {
+  @override
+  void paint(Canvas canvas, Size size) {
+    final w = size.width;
+    final h = size.height;
+    final gradient = const LinearGradient(
+      colors: [Color(0xFF10BDEB), Color(0xFF2868F5), Color(0xFF9B35EE)],
+    ).createShader(Offset.zero & size);
+    final ribbon = Paint()
+      ..shader = gradient
+      ..style = PaintingStyle.stroke
+      ..strokeWidth = w * 0.145
+      ..strokeCap = StrokeCap.round
+      ..strokeJoin = StrokeJoin.round;
+    final path = Path()
+      ..moveTo(w * 0.10, h * 0.37)
+      ..lineTo(w * 0.31, h * 0.77)
+      ..lineTo(w * 0.50, h * 0.48)
+      ..lineTo(w * 0.69, h * 0.77)
+      ..lineTo(w * 0.90, h * 0.37);
+    canvas.drawPath(path, ribbon);
+    final dotPaint = Paint()..shader = gradient;
+    canvas.drawCircle(Offset(w * 0.20, h * 0.19), w * 0.075, dotPaint);
+    canvas.drawCircle(Offset(w * 0.80, h * 0.19), w * 0.075, dotPaint);
+  }
+
+  @override
+  bool shouldRepaint(covariant CustomPainter oldDelegate) => false;
+}
+
 final GlobalKey<NavigatorState> planlyNavigatorKey = GlobalKey<NavigatorState>();
 Future<void> _openPlanlyInvite(Uri uri) async {
-  if (uri.scheme != 'planly' || uri.host != 'join' || uri.pathSegments.isEmpty) return;
+  if (!['planly', 'worklio'].contains(uri.scheme) || uri.host != 'join' || uri.pathSegments.isEmpty) return;
   final shareId = uri.pathSegments.first;
   final valid = shareId.length >= 20 &&
       shareId.length <= 80 &&
@@ -74,7 +123,7 @@ class _PlanlyAppState extends State<PlanlyApp> {
   }
 
   Future<void> _handleIncomingLink(Uri uri) async {
-    if (uri.scheme != 'planly' || uri.host != 'join') return;
+    if (!['planly', 'worklio'].contains(uri.scheme) || uri.host != 'join') return;
     final database = TaskDatabase.instance;
     final accepted = await database.getSetting('legal_acceptance_v2');
     if (accepted == null || accepted.isEmpty) {
@@ -104,15 +153,19 @@ class _PlanlyAppState extends State<PlanlyApp> {
           DefaultWidgetsLocalizations.delegate,
           DefaultCupertinoLocalizations.delegate,
         ],
-        title: 'Planly',
+        title: 'Worklio',
         debugShowCheckedModeBanner: false,
         theme: ThemeData(
           useMaterial3: true,
           colorScheme: ColorScheme.fromSeed(
-            seedColor: const Color(0xFF6750A4),
+            seedColor: const Color(0xFF5264F5),
             brightness: Brightness.light,
           ),
-          scaffoldBackgroundColor: const Color(0xFFF8F7FC),
+          scaffoldBackgroundColor: const Color(0xFFF5F6FF),
+          appBarTheme: const AppBarTheme(backgroundColor: Color(0xFFF5F6FF), surfaceTintColor: Colors.transparent, elevation: 0),
+          cardTheme: CardThemeData(color: Colors.white, elevation: 0, margin: EdgeInsets.zero, shape: RoundedRectangleBorder(borderRadius: BorderRadius.all(Radius.circular(20)))),
+          inputDecorationTheme: InputDecorationTheme(filled: true, fillColor: Color(0xFFF2F3FC), border: OutlineInputBorder(borderRadius: BorderRadius.all(Radius.circular(14)), borderSide: BorderSide.none), enabledBorder: OutlineInputBorder(borderRadius: BorderRadius.all(Radius.circular(14)), borderSide: BorderSide.none), focusedBorder: OutlineInputBorder(borderRadius: BorderRadius.all(Radius.circular(14)), borderSide: BorderSide(color: Color(0xFF5264F5), width: 1.5))),
+          navigationBarTheme: const NavigationBarThemeData(backgroundColor: Colors.white, indicatorColor: Color(0xFFE6E9FF), elevation: 2),
         ),
         home: const ConsentGate(),
       ),
@@ -184,10 +237,10 @@ class _ConsentGateState extends State<ConsentGate> {
               shrinkWrap: true,
               children: [
                 const SizedBox(height: 32),
-                const Icon(Icons.event_note_rounded, size: 64),
+                const WorklioLogoMark(size: 92),
                 const SizedBox(height: 20),
                 Text(
-                  'Planly',
+                  'Worklio',
                   textAlign: TextAlign.center,
                   style: Theme.of(context).textTheme.headlineLarge?.copyWith(fontWeight: FontWeight.w800),
                 ),
@@ -494,8 +547,8 @@ class _PlannerHomePageState extends State<PlannerHomePage> {
     return Card(
       elevation: 0,
       margin: const EdgeInsets.only(bottom: 10),
-      color: Colors.white,
-      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
+      color: task.isDone ? const Color(0xFFF4F5FA) : Colors.white,
+      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(18)),
       child: CheckboxListTile(
         value: task.isDone,
         onChanged: (value) => _toggleTask(task, value ?? false),
@@ -546,7 +599,7 @@ class _PlannerHomePageState extends State<PlannerHomePage> {
           padding: const EdgeInsets.all(18),
           decoration: BoxDecoration(
             gradient: const LinearGradient(
-              colors: [Color(0xFF6750A4), Color(0xFF8975C5)],
+              colors: [Color(0xFF397BFF), Color(0xFF6555E8), Color(0xFFB04DDE)],
               begin: Alignment.topLeft,
               end: Alignment.bottomRight,
             ),
@@ -629,7 +682,7 @@ class _PlannerHomePageState extends State<PlannerHomePage> {
         const SizedBox(height: 10),
         Card(
           elevation: 0,
-          color: const Color(0xFFEDE8F8),
+          color: const Color(0xFFE9EDFF),
           child: ListTile(
             leading: const CircleAvatar(
               backgroundColor: Colors.white,
@@ -856,7 +909,7 @@ class _PlannerHomePageState extends State<PlannerHomePage> {
           mainAxisSize: MainAxisSize.min,
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            const Text('Enter the HTTPS address of the Planly signaling Worker. It forwards connection setup only; project data stays on devices.'),
+            const Text('Enter the HTTPS address of the Worklio connection service. It forwards connection setup only; project data stays on devices.'),
             const SizedBox(height: 12),
             TextField(
               controller: controller,
@@ -976,7 +1029,7 @@ class _PlannerHomePageState extends State<PlannerHomePage> {
     final pages = [_buildTasksPage(), _buildCalendarPage(), _buildSharedPage()];
     return Scaffold(
       appBar: AppBar(
-        title: const Text('Planly', style: TextStyle(fontWeight: FontWeight.w800, letterSpacing: -0.5)),
+        title: Row(mainAxisSize: MainAxisSize.min, children: [const WorklioLogoMark(size: 30), const SizedBox(width: 9), const Text('Worklio', style: TextStyle(fontWeight: FontWeight.w800, letterSpacing: -0.5))]),
         actions: [
           PopupMenuButton<String>(
             onSelected: (value) {
@@ -1068,7 +1121,7 @@ class _PlanlyBannerAdState extends State<PlanlyBannerAd> {
           setState(() => _bannerAd = ad as BannerAd);
         },
         onAdFailedToLoad: (ad, error) {
-          debugPrint('Planly banner failed to load: $error');
+          debugPrint('Worklio banner failed to load: $error');
           ad.dispose();
         },
       ),
@@ -1213,13 +1266,13 @@ class _SharedProjectPageState extends State<SharedProjectPage> {
       return;
     }
     final link = Uri(
-      scheme: 'planly',
+      scheme: 'worklio',
       host: 'join',
       pathSegments: [shareId],
       queryParameters: {'name': widget.projectName, 'relay': relay},
     );
     await SharePlus.instance.share(
-      ShareParams(text: 'Join my Planly project: $link'),
+      ShareParams(text: 'Join my Worklio project: $link'),
     );
   }
 
