@@ -500,7 +500,7 @@ class _PlannerHomePageState extends State<PlannerHomePage> {
                   controller: titleController,
                   autofocus: true,
                   textCapitalization: TextCapitalization.sentences,
-                  decoration: const InputDecoration(labelText: isRo ? 'Sarcină' : 'Task', hintText: isRo ? 'Ce trebuie făcut?' : 'What needs to be done?'),
+                  decoration: InputDecoration(labelText: isRo ? 'Sarcină' : 'Task', hintText: isRo ? 'Ce trebuie făcut?' : 'What needs to be done?'),
                 ),
                 const SizedBox(height: 12),
                 TextField(
@@ -518,7 +518,7 @@ class _PlannerHomePageState extends State<PlannerHomePage> {
                 DropdownButtonFormField<String>(
                   value: selectedPriority,
                   decoration: const InputDecoration(labelText: isRo ? 'Prioritate' : 'Priority'),
-                  items: const [
+                  items: [
                     DropdownMenuItem(value: 'low', child: Text(isRo ? 'Scăzută' : 'Low')),
                     DropdownMenuItem(value: 'normal', child: Text(isRo ? 'Normală' : 'Normal')),
                     DropdownMenuItem(value: 'high', child: Text(isRo ? 'Ridicată' : 'High')),
