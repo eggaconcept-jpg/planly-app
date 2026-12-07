@@ -13,9 +13,9 @@ Worklio is a free task-planning and shared-project app. Core features do not req
 ## 3. Data and device
 Projects and tasks are stored locally on the device. Users are responsible for keeping copies of important information. Uninstalling the app or clearing local app data may remove the copy on that device.
 
-## 4. Shared projects and invitation links
-Sharing uses an invitation link/code. Treat it as an access key and send it only to authorized people. Anyone who obtains the link may try to join while the project is available.
-For synchronization, the app sends project updates through a TLS-protected WebSocket connection (WSS) to Cloudflare relay infrastructure, which forwards them to participants. We do not promise end-to-end encryption or peer-to-peer synchronization. Collaboration depends on internet access and relay availability. Delays, interruptions or update conflicts may occur.
+## 4. Whole-workspace sharing and invitation links
+Whole-workspace sharing uses a single invitation link/code. Treat it as an access key and send it only to authorized people. Anyone who obtains the link receives full access to the workspace: they can view, add, edit and delete personal tasks and projects, including content created later.
+For synchronization, the app sends snapshots and updates of the entire workspace through a TLS-protected WebSocket connection (WSS) to Cloudflare relay infrastructure, which forwards them to connected devices. We do not promise end-to-end encryption, peer-to-peer synchronization or offline synchronization. Collaboration depends on internet access and relay availability; at least one participant must be connected for updates to be transmitted. Delays, interruptions or update conflicts may occur.
 Each device may keep its own copy. Deleting a project on one device does not automatically delete copies held by other participants. The described version has no central Worklio backup.
 
 ## 5. Acceptable use
