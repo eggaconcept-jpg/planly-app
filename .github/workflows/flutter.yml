@@ -61,3 +61,28 @@ jobs:
           path: build/app/outputs/flutter-apk/app-release.apk
           if-no-files-found: error
           retention-days: 30
+  smoke-test-android:
+    needs: build-android-apk
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - name: Download release APK
+        uses: actions/download-artifact@v4
+        with:
+          name: worklio-android-release
+          path: artifacts
+
+      - name: Launch Worklio on Android 16 emulator
+        uses: reactivecircus/android-emulator-runner@v2
+        with:
+          api-level: 36
+          target: google_apis
+          arch: x86_64
+          profile: pixel_2
+          disable-animations: true
+          script: |
+            adb install artifacts/app-release.apk
+            adb shell am start -n com.planly.planly/.MainActivity
+            sleep 20
+            adb shell pidof com.planly.planly
+            adb shell dumpsys activity activities | grep -q 'com.planly.planly/.MainActivity'
