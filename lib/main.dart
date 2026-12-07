@@ -20,11 +20,18 @@ import 'legal/legal_document_page.dart';
 Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
 
-  if (Platform.isAndroid) {
-    await MobileAds.instance.initialize();
-  }
-
   runApp(const PlanlyApp());
+
+  // Ads must never prevent the application interface from starting.
+  if (Platform.isAndroid) {
+    unawaited(() async {
+      try {
+        await MobileAds.instance.initialize();
+      } catch (error) {
+        debugPrint('AdMob initialization failed: $error');
+      }
+    }());
+  }
 }
 
 
