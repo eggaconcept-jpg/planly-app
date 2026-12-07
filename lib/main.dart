@@ -512,12 +512,12 @@ class _PlannerHomePageState extends State<PlannerHomePage> {
                 TextField(
                   controller: categoryController,
                   textCapitalization: TextCapitalization.sentences,
-                  decoration: const InputDecoration(labelText: isRo ? 'Categorie (opțional)' : 'Category (optional)', hintText: isRo ? 'Serviciu, Acasă, Personal...' : 'Work, Home, Personal...'),
+                  decoration: InputDecoration(labelText: isRo ? 'Categorie (opțional)' : 'Category (optional)', hintText: isRo ? 'Serviciu, Acasă, Personal...' : 'Work, Home, Personal...'),
                 ),
                 const SizedBox(height: 12),
                 DropdownButtonFormField<String>(
                   value: selectedPriority,
-                  decoration: const InputDecoration(labelText: isRo ? 'Prioritate' : 'Priority'),
+                  decoration: InputDecoration(labelText: isRo ? 'Prioritate' : 'Priority'),
                   items: [
                     DropdownMenuItem(value: 'low', child: Text(isRo ? 'Scăzută' : 'Low')),
                     DropdownMenuItem(value: 'normal', child: Text(isRo ? 'Normală' : 'Normal')),
@@ -529,7 +529,7 @@ class _PlannerHomePageState extends State<PlannerHomePage> {
                 const SizedBox(height: 12),
                 DropdownButtonFormField<String>(
                   value: selectedRecurrence,
-                  decoration: const InputDecoration(labelText: isRo ? 'Repetare' : 'Repeat'),
+                  decoration: InputDecoration(labelText: isRo ? 'Repetare' : 'Repeat'),
                   items: [
                     DropdownMenuItem(value: 'none', child: Text(isRo ? 'Nu se repetă' : 'Does not repeat')),
                     DropdownMenuItem(value: 'daily', child: Text(isRo ? 'Zilnic' : 'Every day')),
