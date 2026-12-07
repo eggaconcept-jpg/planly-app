@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'dart:convert';
 
 import 'package:path/path.dart' as path;
@@ -11,7 +12,10 @@ class TaskDatabase {
 
   static final TaskDatabase instance = TaskDatabase._();
   static const _databaseName = 'planly.db';
-  static const _databaseVersion = 8;
+  static const _databaseVersion = 9;
+  final StreamController<void> _changes = StreamController<void>.broadcast();
+  Stream<void> get changes => _changes.stream;
+  void _notifyChanged() { if (!_changes.isClosed) _changes.add(null); }
   static const _uuid = Uuid();
   Database? _database;
 
@@ -41,7 +45,10 @@ class TaskDatabase {
             category TEXT NOT NULL DEFAULT '',
             priority TEXT NOT NULL DEFAULT 'normal',
             recurrence TEXT NOT NULL DEFAULT 'none',
-            recurrence_end TEXT
+            recurrence_end TEXT,
+            task_uuid TEXT,
+            updated_at TEXT,
+            is_deleted INTEGER NOT NULL DEFAULT 0
           )
         ''');
         await _createProjectTables(db);
@@ -114,6 +121,16 @@ class TaskDatabase {
             await db.execute('ALTER TABLE shared_project_tasks ADD COLUMN recurrence_end TEXT');
           }
         }
+        if (oldVersion < 9) {
+          await db.execute('ALTER TABLE tasks ADD COLUMN task_uuid TEXT');
+          await db.execute('ALTER TABLE tasks ADD COLUMN updated_at TEXT');
+          await db.execute('ALTER TABLE tasks ADD COLUMN is_deleted INTEGER NOT NULL DEFAULT 0');
+          await db.execute('ALTER TABLE shared_projects ADD COLUMN is_deleted INTEGER NOT NULL DEFAULT 0');
+          final rows = await db.query('tasks', columns: ['id', 'created_at']);
+          for (final row in rows) {
+            await db.update('tasks', {'task_uuid': _uuid.v4(), 'updated_at': row['created_at'] ?? _now()}, where: 'id = ?', whereArgs: [row['id']]);
+          }
+        }
       },
     );
     return _database!;
@@ -126,7 +143,8 @@ class TaskDatabase {
         name TEXT NOT NULL,
         created_at TEXT NOT NULL,
         share_id TEXT,
-        updated_at TEXT
+        updated_at TEXT,
+        is_deleted INTEGER NOT NULL DEFAULT 0
       )
     ''');
     await db.execute('''
@@ -200,7 +218,7 @@ class TaskDatabase {
 
   Future<List<PlanlyTask>> getTasks() async {
     final db = await database;
-    final rows = await db.query('tasks', orderBy: 'is_done ASC, created_at DESC');
+    final rows = await db.query('tasks', where: 'is_deleted = 0', orderBy: 'is_done ASC, created_at DESC');
     return rows.map(PlanlyTask.fromMap).toList();
   }
 
@@ -218,15 +236,19 @@ class TaskDatabase {
       recurrence: recurrence,
       recurrenceEnd: recurrenceEnd,
     );
-    final id = await db.insert('tasks', task.toMap());
+    final id = await db.insert('tasks', task.toMap()..addAll({'task_uuid': _uuid.v4(), 'updated_at': _now(), 'is_deleted': 0}));
+    _notifyChanged();
     return task.copyWith(id: id);
   }
 
   Future<void> updateTask(PlanlyTask task) async {
     if (task.id == null) return;
     final db = await database;
-    await db.update('tasks', task.toMap()..remove('id'),
+    final rows = await db.query('tasks', columns: ['task_uuid'], where: 'id = ?', whereArgs: [task.id], limit: 1);
+    if (rows.isEmpty) return;
+    await db.update('tasks', task.toMap()..remove('id')..addAll({'task_uuid': rows.first['task_uuid'] ?? _uuid.v4(), 'updated_at': _now(), 'is_deleted': 0}),
         where: 'id = ?', whereArgs: [task.id]);
+    _notifyChanged();
   }
 
   Future<void> setTaskDateDone(PlanlyTask task, DateTime date, bool isDone) async {
@@ -241,17 +263,19 @@ class TaskDatabase {
 
   Future<void> clearAllTasks() async {
     final db = await database;
-    await db.delete('tasks');
+    await db.update('tasks', {'is_deleted': 1, 'updated_at': _now()}, where: 'is_deleted = 0');
+    _notifyChanged();
   }
 
   Future<void> deleteTask(int id) async {
     final db = await database;
-    await db.delete('tasks', where: 'id = ?', whereArgs: [id]);
+    await db.update('tasks', {'is_deleted': 1, 'updated_at': _now()}, where: 'id = ?', whereArgs: [id]);
+    _notifyChanged();
   }
 
   Future<List<Map<String, Object?>>> getSharedProjects() async {
     final db = await database;
-    return db.query('shared_projects', orderBy: 'created_at DESC');
+    return db.query('shared_projects', where: 'is_deleted = 0', orderBy: 'created_at DESC');
   }
 
   Future<int> addSharedProject(String name) async {
@@ -262,6 +286,7 @@ class TaskDatabase {
       'created_at': now,
       'updated_at': now,
       'share_id': _uuid.v4(),
+      'is_deleted': 0,
     });
   }
 
@@ -275,6 +300,7 @@ class TaskDatabase {
       'created_at': _now(),
       'updated_at': _now(),
       'share_id': shareId,
+      'is_deleted': 0,
     });
   }
 
@@ -288,8 +314,9 @@ class TaskDatabase {
   Future<void> deleteSharedProject(int id) async {
     final db = await database;
     await db.transaction((txn) async {
-      await txn.delete('shared_project_tasks', where: 'project_id = ?', whereArgs: [id]);
-      await txn.delete('shared_projects', where: 'id = ?', whereArgs: [id]);
+      await txn.update('shared_project_tasks', {'is_deleted': 1, 'updated_at': _now()}, where: 'project_id = ?', whereArgs: [id]);
+      await txn.update('shared_projects', {'is_deleted': 1, 'updated_at': _now()}, where: 'id = ?', whereArgs: [id]);
+      _notifyChanged();
     });
   }
 
@@ -303,7 +330,7 @@ class TaskDatabase {
   Future<int> addProjectTask(int projectId, String title, String createdBy, {String? assignedTo, List<DateTime> dueDates = const []}) async {
     final db = await database;
     final now = _now();
-    return db.insert('shared_project_tasks', {
+    final id = await db.insert('shared_project_tasks', {
       'project_id': projectId,
       'task_uuid': _uuid.v4(),
       'title': title,
@@ -319,6 +346,8 @@ class TaskDatabase {
       'recurrence_end': null,
       'due_dates': jsonEncode(dueDates.map((date) => date.toIso8601String()).toList()),
     });
+    _notifyChanged();
+    return id;
   }
 
   Future<void> replaceProjectTasksFromPlan(int projectId, List<PlanlyTask> tasks, String createdBy) async {
@@ -353,6 +382,7 @@ class TaskDatabase {
       }
       await txn.update('shared_projects', {'updated_at': _now()},
           where: 'id = ?', whereArgs: [projectId]);
+      _notifyChanged();
     });
   }
 
@@ -364,6 +394,7 @@ class TaskDatabase {
       'completed_at': isDone ? _now() : null,
       'updated_at': _now(),
     }, where: 'id = ?', whereArgs: [taskId]);
+    _notifyChanged();
   }
 
   Future<void> setProjectTaskDateDone(int taskId, DateTime date, bool isDone, String participantName) async {
@@ -392,6 +423,7 @@ class TaskDatabase {
       'completed_at': allDone ? _now() : null,
       'updated_at': _now(),
     }, where: 'id = ?', whereArgs: [taskId]);
+    _notifyChanged();
   }
 
   Future<void> deleteProjectTask(int taskId) async {
@@ -400,6 +432,7 @@ class TaskDatabase {
       'is_deleted': 1,
       'updated_at': _now(),
     }, where: 'id = ?', whereArgs: [taskId]);
+    _notifyChanged();
   }
 
   Future<Map<String, dynamic>?> getProjectSnapshot(int projectId) async {
@@ -414,6 +447,79 @@ class TaskDatabase {
       'project': project,
       'tasks': tasks.map((row) => Map<String, dynamic>.from(row)).toList(),
     };
+  }
+
+  Future<String> getOrCreateWorkspaceShareId() async {
+    final existing = await getSetting('workspace_share_id');
+    if (existing != null && existing.isNotEmpty) return existing;
+    final created = _uuid.v4();
+    await saveSetting('workspace_share_id', created);
+    return created;
+  }
+
+  Future<Map<String, dynamic>> getWorkspaceSnapshot() async {
+    final db = await database;
+    final workspaceId = await getOrCreateWorkspaceShareId();
+    final personal = await db.query('tasks');
+    final projectRows = await db.query('shared_projects');
+    final projectSnapshots = <Map<String, dynamic>>[];
+    for (final row in projectRows) {
+      final snapshot = await getProjectSnapshot(row['id'] as int);
+      if (snapshot != null) projectSnapshots.add(snapshot);
+    }
+    return {
+      'workspace_id': workspaceId,
+      'personal_tasks': personal.map((row) => Map<String, dynamic>.from(row)).toList(),
+      'projects': projectSnapshots,
+    };
+  }
+
+  Future<void> mergeWorkspaceSnapshot(Map<String, dynamic> snapshot) async {
+    final remoteId = snapshot['workspace_id'] as String?;
+    final localId = await getOrCreateWorkspaceShareId();
+    if (remoteId == null || remoteId != localId) {
+      throw const FormatException('This update belongs to a different Worklio workspace.');
+    }
+    final db = await database;
+    final remoteTasks = (snapshot['personal_tasks'] as List? ?? const [])
+        .whereType<Map>().map((row) => Map<String, dynamic>.from(row));
+    await db.transaction((txn) async {
+      for (final remote in remoteTasks) {
+        final uuid = remote['task_uuid'] as String?;
+        if (uuid == null || uuid.isEmpty) continue;
+        final local = await txn.query('tasks', where: 'task_uuid = ?', whereArgs: [uuid], limit: 1);
+        final values = <String, Object?>{
+          'title': remote['title'] ?? '',
+          'is_done': remote['is_done'] == 1 || remote['is_done'] == true ? 1 : 0,
+          'created_at': remote['created_at'] ?? _now(),
+          'due_at': remote['due_at'],
+          'due_dates': remote['due_dates'],
+          'completed_dates': remote['completed_dates'],
+          'reminder_at': remote['reminder_at'],
+          'assigned_to': remote['assigned_to'],
+          'category': remote['category'] ?? '',
+          'priority': remote['priority'] ?? 'normal',
+          'recurrence': remote['recurrence'] ?? 'none',
+          'recurrence_end': remote['recurrence_end'],
+          'task_uuid': uuid,
+          'updated_at': remote['updated_at'] ?? _now(),
+          'is_deleted': remote['is_deleted'] == 1 || remote['is_deleted'] == true ? 1 : 0,
+        };
+        if (local.isEmpty) {
+          await txn.insert('tasks', values);
+        } else {
+          final localUpdated = local.first['updated_at'] as String? ?? '';
+          final remoteUpdated = values['updated_at'] as String;
+          if (remoteUpdated.compareTo(localUpdated) > 0) {
+            await txn.update('tasks', values, where: 'task_uuid = ?', whereArgs: [uuid]);
+          }
+        }
+      }
+    });
+    final projects = (snapshot['projects'] as List? ?? const []).whereType<Map>();
+    for (final project in projects) {
+      await mergeProjectSnapshot(Map<String, dynamic>.from(project));
+    }
   }
 
   Future<int> mergeProjectSnapshot(Map<String, dynamic> snapshot) async {
@@ -434,6 +540,7 @@ class TaskDatabase {
           'created_at': remoteProject['created_at'] ?? _now(),
           'updated_at': remoteProject['updated_at'] ?? _now(),
           'share_id': shareId,
+          'is_deleted': remoteProject['is_deleted'] == 1 || remoteProject['is_deleted'] == true ? 1 : 0,
         });
       } else {
         projectId = localProjects.first['id'] as int;
@@ -443,6 +550,7 @@ class TaskDatabase {
           await txn.update('shared_projects', {
             'name': remoteProject['name'] ?? localProjects.first['name'],
             'updated_at': remoteUpdated,
+            'is_deleted': remoteProject['is_deleted'] == 1 || remoteProject['is_deleted'] == true ? 1 : 0,
           }, where: 'id = ?', whereArgs: [projectId]);
         }
       }
