@@ -48,8 +48,11 @@ jobs:
       - name: Install dependencies
         run: flutter pub get
 
+      - name: Generate original Worklio launcher icons
+        run: dart run flutter_launcher_icons
+
       - name: Build release APK
-        run: flutter build apk --release
+        run: flutter build apk --release --dart-define=ADMOB_TEST_ADS=true
 
       - name: Upload installable APK
         uses: actions/upload-artifact@v4
