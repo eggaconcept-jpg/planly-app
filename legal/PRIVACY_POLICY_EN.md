@@ -1,7 +1,7 @@
 # Worklio Privacy Policy
 **Working version 0.2 — technical and legal review draft; do not publish until the marked items are completed.**  
 **Proposed controller:** an individual; full legal identity and geographic contact address must be completed before public distribution.  
-**Privacy contact:** adinatina365@gmail.com  
+**Privacy contact:** adinatoma365@gmail.com  
 **Effective date:** [complete before publication]
 
 ## 1. Controller
