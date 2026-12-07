@@ -323,8 +323,16 @@ class TaskDatabase {
     final db = await database;
     final rows = await db.query('shared_projects',
         columns: ['id'], where: 'share_id = ?', whereArgs: [shareId], limit: 1);
-    if (rows.isNotEmpty) return rows.first['id'] as int;
     final activeWorkspace = await getSetting('workspace_share_active') == '1';
+    if (rows.isNotEmpty) {
+      final existingId = rows.first['id'] as int;
+      if (activeWorkspace) {
+        await db.update('shared_projects', {'is_workspace_shared': 1},
+            where: 'id = ?', whereArgs: [existingId]);
+        _notifyChanged();
+      }
+      return existingId;
+    }
     final id = await db.insert('shared_projects', {
       'name': name,
       'created_at': _now(),
