@@ -1,7 +1,7 @@
 name: worklio
 description: Worklio — colorful cross-platform task planning and collaboration.
 publish_to: 'none'
-version: 0.3.0+3
+version: 0.4.0+4
 
 environment:
   sdk: '>=3.4.0 <4.0.0'
@@ -16,7 +16,6 @@ dependencies:
   flutter_local_notifications: ^23.0.4
   timezone: ^0.11.1
   flutter_local_timezone: ^1.0.0
-  flutter_webrtc: ^1.7.0
   web_socket_channel: ^3.0.3
   uuid: ^4.5.1
   app_links: ^6.4.1
