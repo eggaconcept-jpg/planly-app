@@ -41,6 +41,9 @@ android {
 
 dependencies {
     coreLibraryDesugaring("com.android.tools:desugar_jdk_libs:2.1.5")
+    // Work around Android 16 release-startup crashes reported with the
+    // AndroidX WorkManager version pulled transitively by Google Mobile Ads.
+    implementation("androidx.work:work-runtime:2.11.2")
 }
 
 kotlin {
