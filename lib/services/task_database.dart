@@ -460,7 +460,7 @@ class TaskDatabase {
     final uuid = await _taskUuidForId(taskId);
     if (uuid == null) return [];
     final db = await database;
-    return db.query('task_activity', where: 'task_uuid = ?', whereArgs: [uuid], orderBy: 'created_at DESC', limit: limit.clamp(1, 500));
+    return db.query('task_activity', where: 'task_uuid = ?', whereArgs: [uuid], orderBy: 'created_at DESC', limit: limit.clamp(1, 500).toInt());
   }
 
   Future<List<Map<String, Object?>>> getSharedProjects() async {
