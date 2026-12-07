@@ -24,7 +24,7 @@ Cloudflare poate prelucra IP, identificatori/coduri de cameră, momente de conec
 
 4. Publicitate
 Codul include Google Mobile Ads SDK și un banner publicitar pe Android. Google și partenerii săi pot prelucra identificatori publicitari/de aplicație, IP, informații despre dispozitiv, date de diagnosticare și interacțiuni cu reclamele, în funcție de configurare și opțiunile de confidențialitate. Nu presupuneți că reclamele sunt nepersonalizate fără verificarea setărilor.
-Înainte de distribuția în SEE/UE trebuie implementat și testat fluxul Google UMP pentru consimțământul publicitar, inclusiv gestionarea preferințelor acolo unde este necesar. Acceptarea Termenilor nu este consimțământ pentru publicitate personalizată.
+Înainte de distribuția în SEE/UE trebuie configurat și testat mesajul Google UMP pentru consimțământul publicitar în contul AdMob (integrarea UMP este inclusă în cod), inclusiv gestionarea preferințelor acolo unde este necesar. Acceptarea Termenilor nu este consimțământ pentru publicitate personalizată.
 
 5. Notificări și plăți
 Mementourile sunt programate local pe dispozitiv. Versiunea descrisă este gratuită, nu solicită cont și nu include abonamente sau procesare de plăți.
@@ -45,7 +45,7 @@ Furnizorii relevanți din codul verificat sunt Cloudflare (relay) și Google Mob
 Linkul de invitație funcționează ca o cheie de acces. Distribuiți-l numai persoanelor autorizate. Nu introduceți parole, informații financiare sau categorii speciale de date (de exemplu date privind sănătatea, religia sau opiniile politice).
 
 11. Elemente obligatorii înainte de publicare
-Completați numele legal complet, adresa geografică și data; verificați Worker-ul, logurile și retenția Cloudflare; verificați documentele Google și declarațiile Google Play; implementați Google UMP; stabiliți vârsta minimă și procedura de răspuns la cereri/incidente; obțineți revizuire juridică.
+Adăugați adresa geografică și data; verificați Worker-ul, logurile și retenția Cloudflare; configurați și testați mesajul Google UMP în AdMob; verificați declarațiile Google Play; stabiliți vârsta minimă și procedura de răspuns la cereri/incidente; obțineți revizuire juridică.
 ''';
 
   static const _privacyEn = '''
@@ -53,7 +53,7 @@ WORKLIO PRIVACY POLICY
 Version 0.3 – transparency draft; verify the marked items before publication.
 
 1. Controller and contact
-The controller is an individual. The full legal name and geographic contact address must be completed before public distribution. Privacy contact: $_email. Effective date: to be completed.
+Controller: Toma Adina, an individual. The geographic contact address must be completed before public distribution. Privacy contact: $_email. Effective date: to be completed.
 
 2. App and local data
 Worklio is a free planning and collaboration app. Core features do not require an account or email address. The local database may store projects, tasks, descriptions, dates, categories, priorities, recurrence settings, participant display names, task creator/completion attribution and settings.
@@ -85,14 +85,14 @@ Subject to GDPR conditions, you may request access, rectification, erasure, rest
 An invitation link acts as an access key. Share it only with authorized people. Do not enter passwords, financial information or special-category data (such as health, religious or political information).
 
 11. Required before publication
-Complete the full legal name, geographic address and effective date; verify the Worker, Cloudflare logs and retention; review Google documents and Google Play disclosures; implement Google UMP; set a minimum age and request/incident procedures; obtain legal review.
+Add the geographic address and effective date; verify the Worker, Cloudflare logs and retention; configure and test the Google UMP message in AdMob; review Google Play disclosures; set a minimum age and request/incident procedures; obtain legal review.
 ''';
 
   static const _termsRo = '''
 TERMENI ȘI CONDIȚII WORKLIO
 Versiunea 0.3 – proiect pentru verificare juridică.
 
-Furnizor: persoană fizică; numele legal complet și adresa geografică trebuie completate înainte de distribuția publică.
+Furnizor: Toma Adina, persoană fizică; adresa geografică trebuie completată înainte de distribuția publică.
 Contact: $_email
 
 1. Acceptare
@@ -134,7 +134,7 @@ Completați numele legal complet, adresa geografică, data și vârsta minimă; 
 WORKLIO TERMS AND CONDITIONS
 Version 0.3 – legal review draft.
 
-Provider: an individual; full legal name and geographic address must be completed before public distribution.
+Provider: Toma Adina, an individual; the geographic address must be completed before public distribution.
 Contact: $_email
 
 1. Acceptance
@@ -169,7 +169,7 @@ You may stop using the app by uninstalling it and deleting local data. Other par
 Contact: $_email. The provider's full legal identity and geographic address must be displayed before public distribution. Mandatory consumer rights remain unaffected.
 
 11. Before publication
-Complete the full legal name, geographic address, effective date and minimum age; verify relay and providers; implement Google UMP consent; update Google Play disclosures; obtain legal review.
+Complete the full legal name, geographic address, effective date and minimum age; verify relay and providers; configure and test the Google UMP message in AdMob; update Google Play disclosures; obtain legal review.
 ''';
 
   @override
@@ -191,8 +191,8 @@ Complete the full legal name, geographic address, effective date and minimum age
               borderRadius: BorderRadius.circular(12),
             ),
             child: Text(ro
-                ? 'DOCUMENT ÎN CURS DE COMPLETARE: identitatea și adresa operatorului, setările Google UMP și detaliile furnizorilor trebuie verificate înainte de publicare.'
-                : 'DRAFT NOTICE: controller identity/address, Google UMP settings and provider details must be verified before publication.'),
+                ? 'DOCUMENT ÎN CURS DE COMPLETARE: adresa operatorului, mesajul Google UMP din AdMob și detaliile furnizorilor trebuie verificate înainte de publicare.'
+                : 'DRAFT NOTICE: controller address, AdMob Google UMP message and provider details must be verified before publication.'),
           ),
           const SizedBox(height: 18),
           SelectableText(content, style: Theme.of(context).textTheme.bodyMedium?.copyWith(height: 1.5)),
