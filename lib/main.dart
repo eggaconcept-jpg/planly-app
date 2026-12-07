@@ -313,8 +313,23 @@ class _ConsentGateState extends State<ConsentGate> {
               padding: const EdgeInsets.all(24),
               shrinkWrap: true,
               children: [
-                const SizedBox(height: 32),
-                Image.asset('assets/worklio_logo_original.jpg', width: 250, height: 250, fit: BoxFit.contain),
+                Align(
+                  alignment: Alignment.centerRight,
+                  child: PopupMenuButton<String>(
+                    tooltip: ro ? 'Alege limba' : 'Choose language',
+                    onSelected: (value) => PlanlyLocale.current.value = Locale(value),
+                    itemBuilder: (_) => const [
+                      PopupMenuItem(value: 'ro', child: Text('Română')),
+                      PopupMenuItem(value: 'en', child: Text('English')),
+                    ],
+                    child: Chip(
+                      avatar: const Icon(Icons.language, size: 18),
+                      label: Text(ro ? 'Română' : 'English'),
+                    ),
+                  ),
+                ),
+                const SizedBox(height: 16),
+                Image.asset('assets/worklio_logo_original.jpg', width: 220, height: 220, fit: BoxFit.contain),
                 const SizedBox(height: 20),
                 Text(
                   'Worklio',
@@ -812,18 +827,18 @@ class _PlannerHomePageState extends State<PlannerHomePage> {
   }
 
   String _dateLabel(DateTime date) {
-    const months = [
-      'Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun',
-      'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec',
-    ];
+    final isRo = Localizations.localeOf(context).languageCode == 'ro';
+    const monthsEn = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
+    const monthsRo = ['Ian', 'Feb', 'Mar', 'Apr', 'Mai', 'Iun', 'Iul', 'Aug', 'Sep', 'Oct', 'Noi', 'Dec'];
+    final months = isRo ? monthsRo : monthsEn;
     return '${months[date.month - 1]} ${date.day}';
   }
 
   String _monthLabel(DateTime date) {
-    const months = [
-      'January', 'February', 'March', 'April', 'May', 'June',
-      'July', 'August', 'September', 'October', 'November', 'December',
-    ];
+    final isRo = Localizations.localeOf(context).languageCode == 'ro';
+    const monthsEn = ['January', 'February', 'March', 'April', 'May', 'June', 'July', 'August', 'September', 'October', 'November', 'December'];
+    const monthsRo = ['Ianuarie', 'Februarie', 'Martie', 'Aprilie', 'Mai', 'Iunie', 'Iulie', 'August', 'Septembrie', 'Octombrie', 'Noiembrie', 'Decembrie'];
+    final months = isRo ? monthsRo : monthsEn;
     return '${months[date.month - 1]} ${date.year}';
   }
 
@@ -1149,6 +1164,7 @@ class _PlannerHomePageState extends State<PlannerHomePage> {
   }
 
   Widget _buildCalendarPage() {
+    final isRo = Localizations.localeOf(context).languageCode == 'ro';
     final firstDay = DateTime(_visibleMonth.year, _visibleMonth.month, 1);
     final daysInMonth = DateUtils.getDaysInMonth(_visibleMonth.year, _visibleMonth.month);
     final mondayOffset = firstDay.weekday - 1;
@@ -1161,7 +1177,7 @@ class _PlannerHomePageState extends State<PlannerHomePage> {
       padding: const EdgeInsets.fromLTRB(20, 16, 20, 100),
       children: [
         Text(
-          'YOUR SCHEDULE',
+          isRo ? 'PROGRAMUL TĂU' : 'YOUR SCHEDULE',
           style: Theme.of(context).textTheme.labelMedium?.copyWith(
                 letterSpacing: 1.4,
                 color: Theme.of(context).colorScheme.primary,
@@ -1170,7 +1186,7 @@ class _PlannerHomePageState extends State<PlannerHomePage> {
         ),
         const SizedBox(height: 8),
         Text(
-          'Calendar',
+          AppStrings.of(context).t('calendar'),
           style: Theme.of(context).textTheme.headlineLarge?.copyWith(
                 fontWeight: FontWeight.w800,
               ),
@@ -1207,9 +1223,7 @@ class _PlannerHomePageState extends State<PlannerHomePage> {
                 ),
                 const SizedBox(height: 8),
                 Row(
-                  children: [
-                    'M', 'T', 'W', 'T', 'F', 'S', 'S'
-                  ].map((day) => Expanded(
+                  children: (isRo ? ['L', 'M', 'M', 'J', 'V', 'S', 'D'] : ['M', 'T', 'W', 'T', 'F', 'S', 'S']).map((day) => Expanded(
                     child: Center(
                       child: Padding(
                         padding: EdgeInsets.symmetric(vertical: 8),
@@ -1607,6 +1621,11 @@ class _PlannerHomePageState extends State<PlannerHomePage> {
       appBar: AppBar(
         title: Row(mainAxisSize: MainAxisSize.min, children: [const WorklioLogoMark(size: 30), const SizedBox(width: 9), const Text('Worklio', style: TextStyle(fontWeight: FontWeight.w800, letterSpacing: -0.5))]),
         actions: [
+          IconButton(
+            tooltip: Localizations.localeOf(context).languageCode == 'ro' ? 'Schimbă limba' : 'Change language',
+            onPressed: _showLanguagePicker,
+            icon: const Icon(Icons.language_rounded),
+          ),
           PopupMenuButton<String>(
             onSelected: (value) {
               if (value == 'language') {
