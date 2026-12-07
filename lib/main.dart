@@ -391,6 +391,7 @@ class _PlannerHomePageState extends State<PlannerHomePage> {
   int _selectedTab = 0;
   String _taskSearch = '';
   String _taskFilter = 'all';
+  bool _showKanban = false;
   DateTime _visibleMonth = DateUtils.dateOnly(DateTime.now());
   DateTime _selectedDate = DateUtils.dateOnly(DateTime.now());
   StreamSubscription<void>? _databaseChanges;
@@ -788,6 +789,42 @@ class _PlannerHomePageState extends State<PlannerHomePage> {
     );
   }
 
+  Widget _kanbanColumn(String title, List<PlanlyTask> tasks, Color tint) {
+    return SizedBox(
+      width: 285,
+      child: Container(
+        padding: const EdgeInsets.all(12),
+        decoration: BoxDecoration(color: tint, borderRadius: BorderRadius.circular(20)),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Padding(
+              padding: const EdgeInsets.fromLTRB(4, 4, 4, 12),
+              child: Row(
+                children: [
+                  Text(title, style: const TextStyle(fontWeight: FontWeight.w800)),
+                  const SizedBox(width: 8),
+                  CircleAvatar(
+                    radius: 12,
+                    backgroundColor: Colors.white,
+                    child: Text('${tasks.length}', style: const TextStyle(fontSize: 11, fontWeight: FontWeight.w700)),
+                  ),
+                ],
+              ),
+            ),
+            if (tasks.isEmpty)
+              const Padding(
+                padding: EdgeInsets.all(16),
+                child: Text('Nothing here yet', style: TextStyle(color: Colors.black54)),
+              )
+            else
+              ...tasks.map(_buildTaskCard),
+          ],
+        ),
+      ),
+    );
+  }
+
   Widget _dashboardMetric(String label, String value, IconData icon, Color background, Color foreground) {
     return Container(
       padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 13),
@@ -931,6 +968,11 @@ class _PlannerHomePageState extends State<PlannerHomePage> {
                     fontWeight: FontWeight.w800,
                   ),
             ),
+            IconButton(
+              tooltip: _showKanban ? 'List view' : 'Board view',
+              onPressed: () => setState(() => _showKanban = !_showKanban),
+              icon: Icon(_showKanban ? Icons.view_agenda_rounded : Icons.view_kanban_rounded),
+            ),
             TextButton.icon(
               onPressed: _addTask,
               icon: const Icon(Icons.add, size: 18),
@@ -948,6 +990,18 @@ class _PlannerHomePageState extends State<PlannerHomePage> {
           const Padding(
             padding: EdgeInsets.symmetric(vertical: 24),
             child: Center(child: Text('No tasks match your search or filter.')),
+          )
+        else if (_showKanban)
+          SingleChildScrollView(
+            scrollDirection: Axis.horizontal,
+            child: Row(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                _kanbanColumn('To do', visibleTasks.where((task) => !task.isDone).toList(), const Color(0xFFEAF1FF)),
+                const SizedBox(width: 12),
+                _kanbanColumn('Completed', visibleTasks.where((task) => task.isDone).toList(), const Color(0xFFE9F8F0)),
+              ],
+            ),
           )
         else
           ...visibleTasks.map(_buildTaskCard),
