@@ -11,7 +11,7 @@ class TaskDatabase {
 
   static final TaskDatabase instance = TaskDatabase._();
   static const _databaseName = 'planly.db';
-  static const _databaseVersion = 7;
+  static const _databaseVersion = 8;
   static const _uuid = Uuid();
   Database? _database;
 
@@ -37,7 +37,11 @@ class TaskDatabase {
             due_dates TEXT,
             completed_dates TEXT,
             reminder_at TEXT,
-            assigned_to TEXT
+            assigned_to TEXT,
+            category TEXT NOT NULL DEFAULT '',
+            priority TEXT NOT NULL DEFAULT 'normal',
+            recurrence TEXT NOT NULL DEFAULT 'none',
+            recurrence_end TEXT
           )
         ''');
         await _createProjectTables(db);
@@ -98,6 +102,18 @@ class TaskDatabase {
             await db.execute('ALTER TABLE shared_project_tasks ADD COLUMN completed_dates TEXT');
           }
         }
+        if (oldVersion < 8) {
+          await db.execute("ALTER TABLE tasks ADD COLUMN category TEXT NOT NULL DEFAULT ''");
+          await db.execute("ALTER TABLE tasks ADD COLUMN priority TEXT NOT NULL DEFAULT 'normal'");
+          await db.execute("ALTER TABLE tasks ADD COLUMN recurrence TEXT NOT NULL DEFAULT 'none'");
+          await db.execute('ALTER TABLE tasks ADD COLUMN recurrence_end TEXT');
+          if (oldVersion >= 3) {
+            await db.execute("ALTER TABLE shared_project_tasks ADD COLUMN category TEXT NOT NULL DEFAULT ''");
+            await db.execute("ALTER TABLE shared_project_tasks ADD COLUMN priority TEXT NOT NULL DEFAULT 'normal'");
+            await db.execute("ALTER TABLE shared_project_tasks ADD COLUMN recurrence TEXT NOT NULL DEFAULT 'none'");
+            await db.execute('ALTER TABLE shared_project_tasks ADD COLUMN recurrence_end TEXT');
+          }
+        }
       },
     );
     return _database!;
@@ -129,6 +145,10 @@ class TaskDatabase {
         task_uuid TEXT,
         updated_at TEXT,
         is_deleted INTEGER NOT NULL DEFAULT 0,
+        category TEXT NOT NULL DEFAULT '',
+        priority TEXT NOT NULL DEFAULT 'normal',
+        recurrence TEXT NOT NULL DEFAULT 'none',
+        recurrence_end TEXT,
         FOREIGN KEY(project_id) REFERENCES shared_projects(id) ON DELETE CASCADE
       )
     ''');
@@ -184,7 +204,7 @@ class TaskDatabase {
     return rows.map(PlanlyTask.fromMap).toList();
   }
 
-  Future<PlanlyTask> addTask(String title, {DateTime? dueAt, List<DateTime> dueDates = const [], DateTime? reminderAt, String? assignedTo}) async {
+  Future<PlanlyTask> addTask(String title, {DateTime? dueAt, List<DateTime> dueDates = const [], DateTime? reminderAt, String? assignedTo, String category = '', String priority = 'normal', String recurrence = 'none', DateTime? recurrenceEnd}) async {
     final db = await database;
     final task = PlanlyTask(
       title: title,
@@ -193,6 +213,10 @@ class TaskDatabase {
       dueDates: dueDates,
       reminderAt: reminderAt,
       assignedTo: assignedTo,
+      category: category,
+      priority: priority,
+      recurrence: recurrence,
+      recurrenceEnd: recurrenceEnd,
     );
     final id = await db.insert('tasks', task.toMap());
     return task.copyWith(id: id);
@@ -289,6 +313,10 @@ class TaskDatabase {
       'is_deleted': 0,
       'created_by': createdBy,
       'assigned_to': assignedTo,
+      'category': '',
+      'priority': 'normal',
+      'recurrence': 'none',
+      'recurrence_end': null,
       'due_dates': jsonEncode(dueDates.map((date) => date.toIso8601String()).toList()),
     });
   }
@@ -315,6 +343,10 @@ class TaskDatabase {
           'is_deleted': 0,
           'created_by': createdBy,
           'assigned_to': task.assignedTo,
+          'category': task.category,
+          'priority': task.priority,
+          'recurrence': task.recurrence,
+          'recurrence_end': task.recurrenceEnd?.toIso8601String(),
           'due_dates': jsonEncode(task.scheduledDates.map((date) => date.toIso8601String()).toList()),
           'completed_dates': jsonEncode(task.completedDates.map((date) => date.toIso8601String()).toList()),
         });
@@ -435,6 +467,10 @@ class TaskDatabase {
           'due_dates': remote['due_dates'],
           'completed_dates': remote['completed_dates'],
           'assigned_to': remote['assigned_to'],
+          'category': remote['category'] ?? '',
+          'priority': remote['priority'] ?? 'normal',
+          'recurrence': remote['recurrence'] ?? 'none',
+          'recurrence_end': remote['recurrence_end'],
           'updated_at': remote['updated_at'] ?? _now(),
           'is_deleted': remote['is_deleted'] == 1 || remote['is_deleted'] == true ? 1 : 0,
         };
