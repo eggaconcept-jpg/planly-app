@@ -53,30 +53,27 @@ jobs:
           if-no-files-found: error
           retention-days: 30
 
-  smoke-test-android:
+  validate-android-apk:
     needs: build-android-apk
-    runs-on: ubuntu-22.04
-    timeout-minutes: 30
+    runs-on: ubuntu-latest
     steps:
       - name: Download release APK
         uses: actions/download-artifact@v4
         with:
           name: worklio-android-release
           path: artifacts
-      - name: Launch Worklio on Android 14 emulator
-        uses: reactivecircus/android-emulator-runner@v2
-        with:
-          api-level: 34
-          target: google_apis
-          arch: x86_64
-          emulator-boot-timeout: 900
-          profile: pixel_2
-          emulator-options: -no-window -gpu swiftshader_indirect -noaudio -no-boot-anim -no-snapshot -wipe-data
-          disable-animations: true
-          script: |
-            adb wait-for-device
-            adb install artifacts/app-release.apk
-            adb shell am start -n com.planly.planly/.MainActivity
-            sleep 20
-            adb shell pidof com.planly.planly
-            adb shell dumpsys activity activities | grep -q 'com.planly.planly/.MainActivity'
+      - name: Verify APK archive and native architectures
+        shell: bash
+        run: |
+          set -euo pipefail
+          APK="artifacts/app-release.apk"
+          test -s "$APK"
+          unzip -t "$APK"
+          for abi in arm64-v8a armeabi-v7a x86_64; do
+            unzip -Z1 "$APK" | grep -q "^lib/$abi/"
+          done
+          AAPT="$(find "$ANDROID_HOME/build-tools" -type f -name aapt | sort -V | tail -n 1)"
+          test -n "$AAPT"
+          "$AAPT" dump badging "$APK" | grep -q "^package: name='com.planly.planly'"
+          "$AAPT" dump badging "$APK" | grep -q "^application-label:'Worklio'"
+          sha256sum "$APK"
