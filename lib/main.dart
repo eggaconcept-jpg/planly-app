@@ -304,6 +304,16 @@ class _ConsentGateState extends State<ConsentGate> {
     if (_loading) return const Scaffold(body: Center(child: CircularProgressIndicator()));
     if (_accepted) return const PlannerHomePage();
     final ro = Localizations.localeOf(context).languageCode == 'ro';
+    const languageNames = <String, String>{
+      'ro': 'Română',
+      'en': 'English',
+      'es': 'Español',
+      'de': 'Deutsch',
+      'fr': 'Français',
+      'it': 'Italiano',
+      'tr': 'Türkçe',
+      'pt': 'Português',
+    };
     return Scaffold(
       body: SafeArea(
         child: Center(
@@ -317,14 +327,20 @@ class _ConsentGateState extends State<ConsentGate> {
                   alignment: Alignment.centerRight,
                   child: PopupMenuButton<String>(
                     tooltip: ro ? 'Alege limba' : 'Choose language',
-                    onSelected: (value) => PlanlyLocale.current.value = Locale(value),
-                    itemBuilder: (_) => const [
-                      PopupMenuItem(value: 'ro', child: Text('Română')),
-                      PopupMenuItem(value: 'en', child: Text('English')),
-                    ],
+                    onSelected: (value) {
+                      PlanlyLocale.current.value = Locale(value);
+                      unawaited(TaskDatabase.instance.saveSetting('app_language', value));
+                    },
+                    itemBuilder: (_) => PlanlyLocale.supported.map((locale) {
+                      final code = locale.languageCode;
+                      return PopupMenuItem<String>(
+                        value: code,
+                        child: Text(languageNames[code] ?? code),
+                      );
+                    }).toList(),
                     child: Chip(
                       avatar: const Icon(Icons.language, size: 18),
-                      label: Text(ro ? 'Română' : 'English'),
+                      label: Text(languageNames[Localizations.localeOf(context).languageCode] ?? 'English'),
                     ),
                   ),
                 ),
