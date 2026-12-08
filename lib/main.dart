@@ -638,7 +638,7 @@ class _PlannerHomePageState extends State<PlannerHomePage> {
             current = DateTime(
               nextYear,
               nextMonthNumber,
-              current.day.clamp(1, lastDayOfNextMonth),
+              current.day.clamp(1, lastDayOfNextMonth).toInt(),
             );
           }
         }
