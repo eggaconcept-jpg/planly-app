@@ -19,6 +19,7 @@ import 'services/peer_service.dart';
 import 'services/workspace_sync_service.dart';
 import 'legal/legal_document_page.dart';
 import 'pages/task_details_page.dart';
+import 'widgets/multi_date_picker_dialog.dart';
 
 final ValueNotifier<bool> _worklioAdsAllowed = ValueNotifier<bool>(false);
 bool _privacyOptionsRequired = false;
@@ -584,45 +585,33 @@ class _PlannerHomePageState extends State<PlannerHomePage> {
     final priority = details?['priority'] ?? 'normal';
     final recurrence = details?['recurrence'] ?? 'none';
 
-    final dueDates = <DateTime>[];
-    var chooseAnother = await showDialog<bool>(
+    final shouldSchedule = await showDialog<bool>(
       context: context,
-      builder: (context) => AlertDialog(
+      builder: (dialogContext) => AlertDialog(
         title: Text(isRo ? 'Programezi sarcina?' : 'Schedule this task?'),
-        content: Text(isRo ? 'Poți programa sarcina în mai multe zile din calendar.' : 'You can assign this task to several days in your calendar.'),
+        content: Text(isRo
+            ? 'Poți selecta simultan toate zilele în care trebuie realizată sarcina.'
+            : 'Select all dates for this task in one calendar.'),
         actions: [
-          TextButton(onPressed: () => Navigator.pop(context, false), child: Text(isRo ? 'Fără dată' : 'No dates')),
-          FilledButton(onPressed: () => Navigator.pop(context, true), child: Text(isRo ? 'Alege zilele' : 'Choose days')),
+          TextButton(
+            onPressed: () => Navigator.pop(dialogContext, false),
+            child: Text(isRo ? 'Fără dată' : 'No date'),
+          ),
+          FilledButton(
+            onPressed: () => Navigator.pop(dialogContext, true),
+            child: Text(isRo ? 'Alege zilele' : 'Choose dates'),
+          ),
         ],
       ),
     ) ?? false;
 
-    while (chooseAnother && mounted) {
-      final picked = await showDatePicker(
-        context: context,
-        initialDate: dueDates.isEmpty ? _selectedDate : dueDates.last,
-        firstDate: DateTime(2020),
-        lastDate: DateTime(2100),
-      );
-      if (picked == null) break;
-      final date = DateUtils.dateOnly(picked);
-      if (!dueDates.any((item) => DateUtils.isSameDay(item, date))) {
-        dueDates.add(date);
-        dueDates.sort();
-      }
-      if (!mounted) break;
-      chooseAnother = await showDialog<bool>(
-        context: context,
-        builder: (context) => AlertDialog(
-          title: Text(isRo ? 'Adaugi încă o zi?' : 'Add another day?'),
-          content: Text(isRo ? '${dueDates.length} zile selectate. Poți adăuga altele sau poți finaliza.' : '${dueDates.length} day(s) selected. You can add more dates or finish.'),
-          actions: [
-            TextButton(onPressed: () => Navigator.pop(context, false), child: Text(isRo ? 'Gata' : 'Done')),
-            FilledButton(onPressed: () => Navigator.pop(context, true), child: Text(isRo ? 'Adaugă încă o zi' : 'Add another day')),
-          ],
-        ),
-      ) ?? false;
-    }
+    final dueDates = shouldSchedule
+        ? (await showWorklioMultiDatePicker(
+              context: context,
+              initialDate: _selectedDate,
+              isRomanian: isRo,
+            ) ?? <DateTime>[])
+        : <DateTime>[];
 
     DateTime? recurrenceEnd;
     if (recurrence != 'none' && dueDates.isNotEmpty) {
