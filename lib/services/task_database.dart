@@ -12,7 +12,7 @@ class TaskDatabase {
 
   static final TaskDatabase instance = TaskDatabase._();
   static const _databaseName = 'planly.db';
-  static const _databaseVersion = 10;
+  static const _databaseVersion = 13;
   final StreamController<void> _changes = StreamController<void>.broadcast();
   final StreamController<void> _remoteChanges = StreamController<void>.broadcast();
   Stream<void> get changes => _changes.stream;
@@ -61,11 +61,14 @@ class TaskDatabase {
             task_uuid TEXT,
             updated_at TEXT,
             is_deleted INTEGER NOT NULL DEFAULT 0,
-            is_shared INTEGER NOT NULL DEFAULT 0
+            is_shared INTEGER NOT NULL DEFAULT 0,
+            created_by TEXT,
+            completed_by_dates TEXT
           )
         ''');
         await _createProjectTables(db);
         await _createSettingsTable(db);
+        await _createTaskExtrasTables(db);
         await db.execute('CREATE UNIQUE INDEX IF NOT EXISTS idx_tasks_task_uuid ON tasks(task_uuid)');
       },
       onUpgrade: (db, oldVersion, newVersion) async {
@@ -154,6 +157,46 @@ class TaskDatabase {
             await db.execute('ALTER TABLE shared_projects ADD COLUMN is_workspace_shared INTEGER NOT NULL DEFAULT 0');
           }
         }
+        if (oldVersion < 11) {
+          await _createTaskExtrasTables(db);
+        }
+        if (oldVersion < 13) {
+          final existingColumns = await db.rawQuery('PRAGMA table_info(tasks)');
+          final existingNames = existingColumns.map((column) => column['name'] as String).toSet();
+          if (!existingNames.contains('created_by')) {
+            await db.execute('ALTER TABLE tasks ADD COLUMN created_by TEXT');
+          }
+          if (!existingNames.contains('completed_by_dates')) {
+            await db.execute('ALTER TABLE tasks ADD COLUMN completed_by_dates TEXT');
+          }
+        }
+        if (oldVersion < 12) {
+          const columnsToAdd = {
+            'task_subtasks': {'item_uuid': 'TEXT', 'is_deleted': 'INTEGER NOT NULL DEFAULT 0'},
+            'task_comments': {'item_uuid': 'TEXT'},
+            'task_attachments': {'item_uuid': 'TEXT'},
+            'task_activity': {'item_uuid': 'TEXT'},
+          };
+          for (final entry in columnsToAdd.entries) {
+            final existingColumns = await db.rawQuery('PRAGMA table_info(${entry.key})');
+            final existingNames = existingColumns.map((column) => column['name'] as String).toSet();
+            for (final column in entry.value.entries) {
+              if (!existingNames.contains(column.key)) {
+                await db.execute('ALTER TABLE ${entry.key} ADD COLUMN ${column.key} ${column.value}');
+              }
+            }
+            final rows = await db.query(entry.key, columns: ['id', 'item_uuid']);
+            for (final row in rows) {
+              if (row['item_uuid'] == null) {
+                await db.update(entry.key, {'item_uuid': _uuid.v4()}, where: 'id = ?', whereArgs: [row['id']]);
+              }
+            }
+          }
+          await db.execute('CREATE UNIQUE INDEX IF NOT EXISTS idx_task_subtasks_item_uuid ON task_subtasks(item_uuid)');
+          await db.execute('CREATE UNIQUE INDEX IF NOT EXISTS idx_task_comments_item_uuid ON task_comments(item_uuid)');
+          await db.execute('CREATE UNIQUE INDEX IF NOT EXISTS idx_task_attachments_item_uuid ON task_attachments(item_uuid)');
+          await db.execute('CREATE UNIQUE INDEX IF NOT EXISTS idx_task_activity_item_uuid ON task_activity(item_uuid)');
+        }
       },
     );
     return _database!;
@@ -196,6 +239,67 @@ class TaskDatabase {
     ''');
     await db.execute('CREATE UNIQUE INDEX IF NOT EXISTS idx_shared_projects_share_id ON shared_projects(share_id)');
     await db.execute('CREATE UNIQUE INDEX IF NOT EXISTS idx_shared_project_tasks_task_uuid ON shared_project_tasks(task_uuid)');
+  }
+
+  /// Extra task data is stored separately so existing task records and IDs remain compatible.
+  Future<void> _createTaskExtrasTables(DatabaseExecutor db) async {
+    await db.execute('''
+      CREATE TABLE IF NOT EXISTS task_subtasks (
+        id INTEGER PRIMARY KEY AUTOINCREMENT,
+        item_uuid TEXT,
+        task_uuid TEXT NOT NULL,
+        title TEXT NOT NULL,
+        is_done INTEGER NOT NULL DEFAULT 0,
+        position INTEGER NOT NULL DEFAULT 0,
+        created_at TEXT NOT NULL,
+        updated_at TEXT NOT NULL,
+        is_deleted INTEGER NOT NULL DEFAULT 0
+      )
+    ''');
+    await db.execute('CREATE INDEX IF NOT EXISTS idx_task_subtasks_task ON task_subtasks(task_uuid)');
+    await db.execute('CREATE UNIQUE INDEX IF NOT EXISTS idx_task_subtasks_item_uuid ON task_subtasks(item_uuid)');
+    await db.execute('''
+      CREATE TABLE IF NOT EXISTS task_comments (
+        id INTEGER PRIMARY KEY AUTOINCREMENT,
+        item_uuid TEXT,
+        task_uuid TEXT NOT NULL,
+        author TEXT NOT NULL,
+        body TEXT NOT NULL,
+        created_at TEXT NOT NULL,
+        updated_at TEXT NOT NULL,
+        is_deleted INTEGER NOT NULL DEFAULT 0
+      )
+    ''');
+    await db.execute('CREATE INDEX IF NOT EXISTS idx_task_comments_task ON task_comments(task_uuid, created_at)');
+    await db.execute('CREATE UNIQUE INDEX IF NOT EXISTS idx_task_comments_item_uuid ON task_comments(item_uuid)');
+    await db.execute('''
+      CREATE TABLE IF NOT EXISTS task_attachments (
+        id INTEGER PRIMARY KEY AUTOINCREMENT,
+        item_uuid TEXT,
+        task_uuid TEXT NOT NULL,
+        file_path TEXT NOT NULL,
+        file_name TEXT NOT NULL,
+        mime_type TEXT,
+        file_size INTEGER,
+        created_at TEXT NOT NULL,
+        is_deleted INTEGER NOT NULL DEFAULT 0
+      )
+    ''');
+    await db.execute('CREATE INDEX IF NOT EXISTS idx_task_attachments_task ON task_attachments(task_uuid)');
+    await db.execute('CREATE UNIQUE INDEX IF NOT EXISTS idx_task_attachments_item_uuid ON task_attachments(item_uuid)');
+    await db.execute('''
+      CREATE TABLE IF NOT EXISTS task_activity (
+        id INTEGER PRIMARY KEY AUTOINCREMENT,
+        item_uuid TEXT,
+        task_uuid TEXT NOT NULL,
+        actor TEXT NOT NULL,
+        action TEXT NOT NULL,
+        details TEXT,
+        created_at TEXT NOT NULL
+      )
+    ''');
+    await db.execute('CREATE INDEX IF NOT EXISTS idx_task_activity_task ON task_activity(task_uuid, created_at DESC)');
+    await db.execute('CREATE UNIQUE INDEX IF NOT EXISTS idx_task_activity_item_uuid ON task_activity(item_uuid)');
   }
 
   Future<void> _createSettingsTable(DatabaseExecutor db) async {
@@ -248,6 +352,7 @@ class TaskDatabase {
 
   Future<PlanlyTask> addTask(String title, {DateTime? dueAt, List<DateTime> dueDates = const [], DateTime? reminderAt, String? assignedTo, String category = '', String priority = 'normal', String recurrence = 'none', DateTime? recurrenceEnd}) async {
     final db = await database;
+    final participantName = await getParticipantName();
     final task = PlanlyTask(
       title: title,
       createdAt: DateTime.now(),
@@ -259,6 +364,7 @@ class TaskDatabase {
       priority: priority,
       recurrence: recurrence,
       recurrenceEnd: recurrenceEnd,
+      createdBy: participantName?.trim().isNotEmpty == true ? participantName!.trim() : 'You',
     );
     final isShared = await getSetting('workspace_share_active') == '1';
     final id = await db.insert('tasks', task.toMap()..addAll({'task_uuid': _uuid.v4(), 'updated_at': _now(), 'is_deleted': 0, 'is_shared': isShared ? 1 : 0}));
@@ -276,14 +382,32 @@ class TaskDatabase {
     _notifyChanged();
   }
 
-  Future<void> setTaskDateDone(PlanlyTask task, DateTime date, bool isDone) async {
+  Future<void> setTaskDone(PlanlyTask task, bool isDone, {String actor = 'You'}) async {
+    if (task.id == null) return;
+    final actors = Map<String, String>.from(task.completedByDates);
+    if (isDone) {
+      actors['__task__'] = actor.trim().isEmpty ? 'You' : actor.trim();
+    } else {
+      actors.remove('__task__');
+    }
+    await updateTask(task.copyWith(isDone: isDone, completedByDates: actors));
+  }
+
+  Future<void> setTaskDateDone(PlanlyTask task, DateTime date, bool isDone, {String actor = 'You'}) async {
     if (task.id == null) return;
     final completed = task.completedDates.where((item) =>
       !(item.year == date.year && item.month == date.month && item.day == date.day)).toList();
-    if (isDone) completed.add(DateTime(date.year, date.month, date.day));
+    final key = '${date.year.toString().padLeft(4, '0')}-${date.month.toString().padLeft(2, '0')}-${date.day.toString().padLeft(2, '0')}';
+    final actors = Map<String, String>.from(task.completedByDates);
+    if (isDone) {
+      completed.add(DateTime(date.year, date.month, date.day));
+      actors[key] = actor.trim().isEmpty ? 'You' : actor.trim();
+    } else {
+      actors.remove(key);
+    }
     final allDone = task.scheduledDates.isNotEmpty && task.scheduledDates.every((scheduled) =>
       completed.any((item) => item.year == scheduled.year && item.month == scheduled.month && item.day == scheduled.day));
-    await updateTask(task.copyWith(isDone: allDone, completedDates: completed));
+    await updateTask(task.copyWith(isDone: allDone, completedDates: completed, completedByDates: actors));
   }
 
   Future<void> clearAllTasks() async {
@@ -296,6 +420,122 @@ class TaskDatabase {
     final db = await database;
     await db.update('tasks', {'is_deleted': 1, 'updated_at': _now()}, where: 'id = ?', whereArgs: [id]);
     _notifyChanged();
+  }
+
+  Future<String?> _taskUuidForId(int taskId) async {
+    final db = await database;
+    final rows = await db.query('tasks', columns: ['task_uuid'], where: 'id = ? AND is_deleted = 0', whereArgs: [taskId], limit: 1);
+    return rows.isEmpty ? null : rows.first['task_uuid'] as String?;
+  }
+
+  Future<void> _recordTaskActivity(String taskUuid, String actor, String action, [String? details]) async {
+    final db = await database;
+    await db.insert('task_activity', {
+      'item_uuid': _uuid.v4(),
+      'task_uuid': taskUuid, 'actor': actor.trim().isEmpty ? 'You' : actor.trim(),
+      'action': action, 'details': details, 'created_at': _now(),
+    });
+    _notifyChanged();
+  }
+
+  Future<List<Map<String, Object?>>> getTaskSubtasks(int taskId) async {
+    final uuid = await _taskUuidForId(taskId);
+    if (uuid == null) return [];
+    final db = await database;
+    return db.query('task_subtasks', where: 'task_uuid = ? AND is_deleted = 0', whereArgs: [uuid], orderBy: 'position ASC, id ASC');
+  }
+
+  Future<int> addTaskSubtask(int taskId, String title) async {
+    final clean = title.trim();
+    if (clean.isEmpty) throw ArgumentError('Subtask title cannot be empty.');
+    final uuid = await _taskUuidForId(taskId);
+    if (uuid == null) throw StateError('Task not found.');
+    final db = await database;
+    final count = Sqflite.firstIntValue(await db.rawQuery('SELECT COUNT(*) FROM task_subtasks WHERE task_uuid = ?', [uuid])) ?? 0;
+    final id = await db.insert('task_subtasks', {'item_uuid': _uuid.v4(), 'task_uuid': uuid, 'title': clean, 'is_done': 0, 'position': count, 'created_at': _now(), 'updated_at': _now()});
+    final actor = await getParticipantName() ?? 'You';
+    await _recordTaskActivity(uuid, actor, 'subtask_added', clean);
+    return id;
+  }
+
+  Future<void> setTaskSubtaskDone(int subtaskId, bool done, {String? actor}) async {
+    final db = await database;
+    final rows = await db.query('task_subtasks', columns: ['task_uuid'], where: 'id = ?', whereArgs: [subtaskId], limit: 1);
+    if (rows.isEmpty) return;
+    final uuid = rows.first['task_uuid'] as String;
+    await db.update('task_subtasks', {'is_done': done ? 1 : 0, 'updated_at': _now()}, where: 'id = ?', whereArgs: [subtaskId]);
+    final participant = actor ?? await getParticipantName() ?? 'You';
+    await _recordTaskActivity(uuid, participant, done ? 'subtask_completed' : 'subtask_reopened');
+  }
+
+  Future<void> deleteTaskSubtask(int subtaskId) async {
+    final db = await database;
+    final rows = await db.query('task_subtasks', columns: ['task_uuid', 'title'], where: 'id = ?', whereArgs: [subtaskId], limit: 1);
+    if (rows.isEmpty) return;
+    await db.update('task_subtasks', {'is_deleted': 1, 'updated_at': _now()}, where: 'id = ?', whereArgs: [subtaskId]);
+    final actor = await getParticipantName() ?? 'You';
+    await _recordTaskActivity(rows.first['task_uuid'] as String, actor, 'subtask_deleted', rows.first['title'] as String?);
+  }
+
+  Future<int> addTaskComment(int taskId, String author, String body) async {
+    final clean = body.trim();
+    if (clean.isEmpty) throw ArgumentError('Comment cannot be empty.');
+    final uuid = await _taskUuidForId(taskId);
+    if (uuid == null) throw StateError('Task not found.');
+    final db = await database;
+    final now = _now();
+    final id = await db.insert('task_comments', {'item_uuid': _uuid.v4(), 'task_uuid': uuid, 'author': author.trim().isEmpty ? 'You' : author.trim(), 'body': clean, 'created_at': now, 'updated_at': now, 'is_deleted': 0});
+    await _recordTaskActivity(uuid, author, 'comment_added');
+    return id;
+  }
+
+  Future<List<Map<String, Object?>>> getTaskComments(int taskId) async {
+    final uuid = await _taskUuidForId(taskId);
+    if (uuid == null) return [];
+    final db = await database;
+    return db.query('task_comments', where: 'task_uuid = ? AND is_deleted = 0', whereArgs: [uuid], orderBy: 'created_at ASC');
+  }
+
+  Future<void> deleteTaskComment(int commentId) async {
+    final db = await database;
+    final rows = await db.query('task_comments', columns: ['task_uuid'], where: 'id = ?', whereArgs: [commentId], limit: 1);
+    if (rows.isEmpty) return;
+    await db.update('task_comments', {'is_deleted': 1, 'updated_at': _now()}, where: 'id = ?', whereArgs: [commentId]);
+    final actor = await getParticipantName() ?? 'You';
+    await _recordTaskActivity(rows.first['task_uuid'] as String, actor, 'comment_deleted');
+  }
+
+  Future<int> addTaskAttachment(int taskId, {required String filePath, required String fileName, String? mimeType, int? fileSize}) async {
+    final uuid = await _taskUuidForId(taskId);
+    if (uuid == null) throw StateError('Task not found.');
+    final db = await database;
+    final id = await db.insert('task_attachments', {'item_uuid': _uuid.v4(), 'task_uuid': uuid, 'file_path': filePath, 'file_name': fileName, 'mime_type': mimeType, 'file_size': fileSize, 'created_at': _now(), 'is_deleted': 0});
+    final actor = await getParticipantName() ?? 'You';
+    await _recordTaskActivity(uuid, actor, 'attachment_added', fileName);
+    return id;
+  }
+
+  Future<List<Map<String, Object?>>> getTaskAttachments(int taskId) async {
+    final uuid = await _taskUuidForId(taskId);
+    if (uuid == null) return [];
+    final db = await database;
+    return db.query('task_attachments', where: 'task_uuid = ? AND is_deleted = 0', whereArgs: [uuid], orderBy: 'created_at DESC');
+  }
+
+  Future<void> deleteTaskAttachment(int attachmentId) async {
+    final db = await database;
+    final rows = await db.query('task_attachments', columns: ['task_uuid', 'file_name'], where: 'id = ?', whereArgs: [attachmentId], limit: 1);
+    if (rows.isEmpty) return;
+    await db.update('task_attachments', {'is_deleted': 1}, where: 'id = ?', whereArgs: [attachmentId]);
+    final actor = await getParticipantName() ?? 'You';
+    await _recordTaskActivity(rows.first['task_uuid'] as String, actor, 'attachment_removed', rows.first['file_name'] as String?);
+  }
+
+  Future<List<Map<String, Object?>>> getTaskActivity(int taskId, {int limit = 100}) async {
+    final uuid = await _taskUuidForId(taskId);
+    if (uuid == null) return [];
+    final db = await database;
+    return db.query('task_activity', where: 'task_uuid = ?', whereArgs: [uuid], orderBy: 'created_at DESC', limit: limit.clamp(1, 500).toInt());
   }
 
   Future<List<Map<String, Object?>>> getSharedProjects() async {
@@ -536,6 +776,11 @@ class TaskDatabase {
     return {
       'workspace_id': workspaceId,
       'personal_tasks': personal.map((row) => Map<String, dynamic>.from(row)).toList(),
+      'task_extras': {
+        'subtasks': await db.rawQuery('SELECT s.* FROM task_subtasks s INNER JOIN tasks t ON t.task_uuid = s.task_uuid WHERE t.is_shared = 1'),
+        'comments': await db.rawQuery('SELECT c.* FROM task_comments c INNER JOIN tasks t ON t.task_uuid = c.task_uuid WHERE t.is_shared = 1'),
+        'activity': await db.rawQuery('SELECT a.* FROM task_activity a INNER JOIN tasks t ON t.task_uuid = a.task_uuid WHERE t.is_shared = 1'),
+      },
       'projects': projectSnapshots,
     };
   }
@@ -567,6 +812,8 @@ class TaskDatabase {
           'priority': remote['priority'] ?? 'normal',
           'recurrence': remote['recurrence'] ?? 'none',
           'recurrence_end': remote['recurrence_end'],
+          'created_by': remote['created_by'],
+          'completed_by_dates': remote['completed_by_dates'],
           'task_uuid': uuid,
           'updated_at': remote['updated_at'] ?? _now(),
           'is_deleted': remote['is_deleted'] == 1 || remote['is_deleted'] == true ? 1 : 0,
@@ -585,6 +832,47 @@ class TaskDatabase {
         }
       }
     });
+    final rawExtras = snapshot['task_extras'];
+    if (rawExtras is Map) {
+      await db.transaction((txn) async {
+        const extraTables = {
+          'subtasks': 'task_subtasks',
+          'comments': 'task_comments',
+          'activity': 'task_activity',
+        };
+        const columns = {
+          'subtasks': ['item_uuid', 'task_uuid', 'title', 'is_done', 'position', 'created_at', 'updated_at', 'is_deleted'],
+          'comments': ['item_uuid', 'task_uuid', 'author', 'body', 'created_at', 'updated_at', 'is_deleted'],
+          'activity': ['item_uuid', 'task_uuid', 'actor', 'action', 'details', 'created_at'],
+        };
+        for (final entry in extraTables.entries) {
+          final remoteRows = (rawExtras[entry.key] as List? ?? const [])
+              .whereType<Map>()
+              .map((row) => Map<String, dynamic>.from(row));
+          for (final remote in remoteRows) {
+            final itemUuid = remote['item_uuid'] as String?;
+            final taskUuid = remote['task_uuid'] as String?;
+            if (itemUuid == null || itemUuid.isEmpty || taskUuid == null || taskUuid.isEmpty) continue;
+            final localRows = await txn.query(entry.value,
+                where: 'item_uuid = ?', whereArgs: [itemUuid], limit: 1);
+            final values = <String, Object?>{
+              for (final column in columns[entry.key]!)
+                if (remote.containsKey(column)) column: remote[column],
+            };
+            if (localRows.isEmpty) {
+              await txn.insert(entry.value, values, conflictAlgorithm: ConflictAlgorithm.ignore);
+            } else if (entry.key != 'activity') {
+              final localUpdated = localRows.first['updated_at'] as String? ?? '';
+              final remoteUpdated = values['updated_at'] as String? ?? '';
+              if (_isRemoteNewer(remoteUpdated, localUpdated)) {
+                await txn.update(entry.value, values,
+                    where: 'item_uuid = ?', whereArgs: [itemUuid]);
+              }
+            }
+          }
+        }
+      });
+    }
     final projects = (snapshot['projects'] as List? ?? const []).whereType<Map>();
     for (final project in projects) {
       await mergeProjectSnapshot(Map<String, dynamic>.from(project));
