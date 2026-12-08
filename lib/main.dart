@@ -629,10 +629,17 @@ class _PlannerHomePageState extends State<PlannerHomePage> {
           } else if (recurrence == 'weekly') {
             current = current.add(const Duration(days: 7));
           } else {
-            final nextMonth = current.month == 12
-                ? DateTime(current.year + 1, 1, current.day)
-                : DateTime(current.year, current.month + 1, current.day);
-            current = nextMonth;
+            final nextYear = current.month == 12 ? current.year + 1 : current.year;
+            final nextMonthNumber = current.month == 12 ? 1 : current.month + 1;
+            final lastDayOfNextMonth = DateUtils.getDaysInMonth(
+              nextYear,
+              nextMonthNumber,
+            );
+            current = DateTime(
+              nextYear,
+              nextMonthNumber,
+              current.day.clamp(1, lastDayOfNextMonth),
+            );
           }
         }
       }
