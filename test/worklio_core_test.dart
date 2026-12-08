@@ -31,6 +31,7 @@ void main() {
       final firstDay = DateTime(2026, 12, 7);
       final secondDay = DateTime(2026, 12, 8);
       final task = PlanlyTask(
+        id: 1,
         title: 'Prepare weekly report',
         createdAt: DateTime(2026, 12, 1),
         dueDates: <DateTime>[firstDay, secondDay],
