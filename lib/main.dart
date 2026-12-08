@@ -303,7 +303,7 @@ class _ConsentGateState extends State<ConsentGate> {
   @override
   Widget build(BuildContext context) {
     if (_loading) return const Scaffold(body: Center(child: CircularProgressIndicator()));
-    if (_accepted) return const PlannerHomePage();
+    if (_accepted) return const WorkspaceLandingPage();
     final ro = Localizations.localeOf(context).languageCode == 'ro';
     const languageNames = <String, String>{
       'ro': 'Română',
@@ -402,6 +402,183 @@ class _ConsentGateState extends State<ConsentGate> {
         ),
       ),
     );
+  }
+}
+
+
+class WorkspaceLandingPage extends StatefulWidget {
+  const WorkspaceLandingPage({super.key});
+  @override
+  State<WorkspaceLandingPage> createState() => _WorkspaceLandingPageState();
+}
+
+class _WorkspaceLandingPageState extends State<WorkspaceLandingPage> {
+  final _db = TaskDatabase.instance;
+  final _team = TextEditingController();
+  final _slug = TextEditingController();
+  final _person = TextEditingController();
+  final _join = TextEditingController();
+  bool _loading = true, _busy = false;
+  String? _workspaceName, _workspaceId;
+  static const _names = {'ro':'Română','en':'English','es':'Español','de':'Deutsch','fr':'Français','it':'Italiano','tr':'Türkçe','pt':'Português'};
+  bool get _ro => Localizations.localeOf(context).languageCode == 'ro';
+
+  @override
+  void initState() { super.initState(); _load(); }
+
+  Future<void> _load() async {
+    final active = await _db.getSetting('workspace_share_active') == '1';
+    final name = await _db.getSetting('workspace_name');
+    final id = await _db.getSetting('workspace_share_id');
+    _person.text = await _db.getParticipantName() ?? '';
+    if (!mounted) return;
+    setState(() { _workspaceName = active ? (name ?? 'Worklio') : null; _workspaceId = active ? id : null; _loading = false; });
+  }
+
+  Future<void> _language(String code) async {
+    PlanlyLocale.current.value = Locale(code);
+    await _db.saveSetting('app_language', code);
+    if (mounted) setState(() {});
+  }
+
+  Future<void> _open() async {
+    if (mounted) Navigator.of(context).pushReplacement(MaterialPageRoute(builder: (_) => const PlannerHomePage()));
+  }
+
+  Future<void> _create() async {
+    final team = _team.text.trim(), person = _person.text.trim();
+    if (team.isEmpty || person.isEmpty || _busy) {
+      ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(_ro ? 'Completează numele echipei și numele tău.' : 'Enter a team name and your name.')));
+      return;
+    }
+    setState(() => _busy = true);
+    try {
+      await _db.saveParticipantName(person);
+      await _db.saveSetting('workspace_name', team);
+      await _db.saveSetting('workspace_slug', _slug.text.trim());
+      final id = await _db.getOrCreateWorkspaceShareId();
+      await _db.prepareWorkspaceOwnerShare();
+      final relay = await _db.getSetting('signaling_url') ?? defaultWorklioRelayUrl;
+      await _db.saveSetting('signaling_url', relay);
+      await WorkspaceSyncService.instance.connect(database: _db, signalingUrl: relay, workspaceId: id);
+      if (mounted) await _open();
+    } catch (e) {
+      if (mounted) ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text((_ro ? 'Eroare la creare: ' : 'Creation error: ') + e.toString())));
+    } finally { if (mounted) setState(() => _busy = false); }
+  }
+
+  Future<void> _joinWorkspace() async {
+    final raw = _join.text.trim();
+    if (raw.isEmpty || _busy) return;
+    Uri? invite;
+    try {
+      final parsed = Uri.parse(raw);
+      invite = (parsed.scheme == 'worklio' || parsed.scheme == 'planly' || (parsed.hasScheme && parsed.host.isNotEmpty))
+        ? parsed
+        : Uri(scheme:'worklio', host:'join', pathSegments:[raw.replaceFirst(RegExp(r'^#'), '')], queryParameters:{'kind':'workspace'});
+    } catch (_) {}
+    if (invite == null || invite.pathSegments.isEmpty) {
+      ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(_ro ? 'Link sau cod invalid.' : 'Invalid link or code.')));
+      return;
+    }
+    final id = invite.pathSegments.last;
+    if (id.length < 20 || id.length > 80 || !id.split('').every((ch) => RegExp(r'[A-Za-z0-9_-]').hasMatch(ch))) {
+      ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(_ro ? 'Cod invalid.' : 'Invalid workspace code.')));
+      return;
+    }
+    setState(() => _busy = true);
+    try {
+      if (_person.text.trim().isNotEmpty) await _db.saveParticipantName(_person.text.trim());
+      final relay = invite.queryParameters['relay'];
+      if (relay != null) {
+        final u = Uri.tryParse(relay);
+        if (u != null && u.scheme == 'https' && u.host.isNotEmpty) await _db.saveSetting('signaling_url', u.scheme + '://' + u.authority);
+      }
+      await _db.activateWorkspaceMembership(id);
+      await _db.saveSetting('workspace_name', _ro ? 'Spațiu partajat' : 'Shared workspace');
+      final endpoint = await _db.getSetting('signaling_url') ?? defaultWorklioRelayUrl;
+      await WorkspaceSyncService.instance.connect(database: _db, signalingUrl: endpoint, workspaceId: id);
+      if (mounted) await _open();
+    } catch (e) {
+      if (mounted) ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text((_ro ? 'Eroare la conectare: ' : 'Connection error: ') + e.toString())));
+    } finally { if (mounted) setState(() => _busy = false); }
+  }
+
+  Widget _card(Widget child) => Card(
+    color: Colors.white, elevation: 0,
+    shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(22), side: const BorderSide(color: Color(0xFFE2E4EB))),
+    child: Padding(padding: const EdgeInsets.all(18), child: child),
+  );
+
+  InputDecoration _field(String hint) => InputDecoration(
+    hintText: hint, filled: true, fillColor: const Color(0xFFF5F6FA),
+    contentPadding: const EdgeInsets.symmetric(horizontal: 16, vertical: 18),
+    border: OutlineInputBorder(borderRadius: BorderRadius.circular(16), borderSide: const BorderSide(color: Color(0xFFE1E3EA))),
+    enabledBorder: OutlineInputBorder(borderRadius: BorderRadius.circular(16), borderSide: const BorderSide(color: Color(0xFFE1E3EA))),
+  );
+
+  Widget _action(String label, VoidCallback? callback) => DecoratedBox(
+    decoration: BoxDecoration(gradient: const LinearGradient(colors:[Color(0xFF5850ED),Color(0xFF09B7B0)]), borderRadius: BorderRadius.circular(15)),
+    child: ElevatedButton(onPressed: callback, style: ElevatedButton.styleFrom(backgroundColor:Colors.transparent,foregroundColor:Colors.white,shadowColor:Colors.transparent,padding:const EdgeInsets.symmetric(horizontal:18,vertical:17),shape:RoundedRectangleBorder(borderRadius:BorderRadius.circular(15))), child:Text(label,style:const TextStyle(fontWeight:FontWeight.w700))),
+  );
+
+  @override
+  void dispose() { _team.dispose(); _slug.dispose(); _person.dispose(); _join.dispose(); super.dispose(); }
+
+  @override
+  Widget build(BuildContext context) {
+    final lang = Localizations.localeOf(context).languageCode;
+    final strings = AppStrings.of(context);
+    return Scaffold(body: SafeArea(child: _loading ? const Center(child:CircularProgressIndicator()) : LayoutBuilder(builder:(context,box) {
+      final wide = box.maxWidth > 620;
+      return Center(child:ConstrainedBox(constraints:const BoxConstraints(maxWidth:760),child:ListView(
+        padding:EdgeInsets.fromLTRB(wide?28:20,24,wide?28:20,32),
+        children:[
+          Row(children:[
+            const WorklioLogoMark(size:62), const SizedBox(width:14),
+            const Expanded(child:Column(crossAxisAlignment:CrossAxisAlignment.start,children:[
+              Text('Worklio',style:TextStyle(fontSize:28,fontWeight:FontWeight.w800,color:Color(0xFF20212B))),
+              SizedBox(height:3),Text('Work together, no account needed',style:TextStyle(fontSize:14,color:Color(0xFF777B88))),
+            ])),
+            PopupMenuButton<String>(tooltip:_ro?'Alege limba':'Choose language',onSelected:_language,
+              itemBuilder:(_)=>PlanlyLocale.supported.map((l)=>PopupMenuItem(value:l.languageCode,child:Text(_names[l.languageCode]??l.languageCode))).toList(),
+              child:Container(padding:const EdgeInsets.symmetric(horizontal:14,vertical:13),decoration:BoxDecoration(color:const Color(0xFFF7F7FA),border:Border.all(color:const Color(0xFFE2E4EB)),borderRadius:BorderRadius.circular(15)),child:Row(mainAxisSize:MainAxisSize.min,children:[Text(_names[lang]??'English'),const Icon(Icons.keyboard_arrow_down,size:18)]))),
+          ]),
+          const SizedBox(height:24),
+          _card(Column(crossAxisAlignment:CrossAxisAlignment.start,children:[
+            Text(_ro?'Spațiu de lucru nou':'New workspace',style:const TextStyle(fontSize:22,fontWeight:FontWeight.w800)),
+            const SizedBox(height:18),
+            TextField(controller:_team,decoration:_field(_ro?'Numele echipei':'Team name')),
+            const SizedBox(height:12),
+            Row(children:[Expanded(child:TextField(controller:_slug,decoration:_field(_ro?'Link personalizat (opțional)':'Custom link (optional)'))),const SizedBox(width:10),_action(_ro?'Creează':'Create',_busy?null:_create)]),
+            const SizedBox(height:12),
+            TextField(controller:_person,decoration:_field(_ro?'Numele tău':'Your name')),
+          ])),
+          const SizedBox(height:18),
+          _card(Row(children:[Expanded(child:TextField(controller:_join,decoration:_field(_ro?'Introdu linkul sau codul primit':'Paste the link or code you received'),onSubmitted:(_)=>_joinWorkspace())),const SizedBox(width:10),_action(_ro?'Intră':'Join',_busy?null:_joinWorkspace)])),
+          const SizedBox(height:18),
+          _card(Column(crossAxisAlignment:CrossAxisAlignment.start,children:[
+            Text(_ro?'Spațiile tale de lucru':'Your workspaces',style:const TextStyle(fontSize:22,fontWeight:FontWeight.w800)),
+            const SizedBox(height:14),
+            if(_workspaceId==null) Padding(padding:const EdgeInsets.symmetric(vertical:12),child:Text(_ro?'Spațiile de lucru create sau accesate vor apărea aici.':'Workspaces you create or join will appear here.',style:const TextStyle(color:Color(0xFF777B88))))
+            else Row(children:[
+              Expanded(child:Column(crossAxisAlignment:CrossAxisAlignment.start,children:[
+                Text(_workspaceName??'Worklio',style:const TextStyle(fontSize:18,fontWeight:FontWeight.w800)),
+                Text('#'+_workspaceId!.substring(0,_workspaceId!.length>8?8:_workspaceId!.length),style:const TextStyle(color:Color(0xFF777B88))),
+              ])),
+              OutlinedButton(onPressed:_open,style:OutlinedButton.styleFrom(padding:const EdgeInsets.symmetric(horizontal:20,vertical:16),shape:RoundedRectangleBorder(borderRadius:BorderRadius.circular(15))),child:Text(_ro?'Deschide':'Open')),
+            ]),
+          ])),
+          const SizedBox(height:22),
+          Wrap(alignment:WrapAlignment.center,spacing:8,children:[
+            TextButton(onPressed:()=>Navigator.of(context).push(MaterialPageRoute(builder:(_)=>const LegalDocumentPage(privacy:false))),child:Text(strings.t('terms'))),
+            const Text('·'),
+            TextButton(onPressed:()=>Navigator.of(context).push(MaterialPageRoute(builder:(_)=>const LegalDocumentPage(privacy:true))),child:Text(strings.t('privacy'))),
+          ]),
+          if(_busy) const Padding(padding:EdgeInsets.only(top:12),child:Center(child:CircularProgressIndicator())),
+        ],
+      )));
+    })));
   }
 }
 
