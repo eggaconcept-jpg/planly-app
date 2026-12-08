@@ -518,6 +518,7 @@ class _PlannerHomePageState extends State<PlannerHomePage> {
                   autofocus: true,
                   textCapitalization: TextCapitalization.sentences,
                   decoration: InputDecoration(labelText: isRo ? 'Sarcină' : 'Task', hintText: isRo ? 'Ce trebuie făcut?' : 'What needs to be done?'),
+                  onChanged: (_) => updateDialog(() {}),
                 ),
                 const SizedBox(height: 12),
                 TextField(
@@ -562,13 +563,15 @@ class _PlannerHomePageState extends State<PlannerHomePage> {
         actions: [
           TextButton(onPressed: () => Navigator.pop(context), child: Text(AppStrings.of(context).t('cancel'))),
           FilledButton(
-            onPressed: () => Navigator.pop(context, {
-              'title': titleController.text.trim(),
-              'assignedTo': assigneeController.text.trim(),
-              'category': categoryController.text.trim(),
-              'priority': selectedPriority,
-              'recurrence': selectedRecurrence,
-            }),
+            onPressed: titleController.text.trim().isEmpty
+                ? null
+                : () => Navigator.pop(context, {
+                    'title': titleController.text.trim(),
+                    'assignedTo': assigneeController.text.trim(),
+                    'category': categoryController.text.trim(),
+                    'priority': selectedPriority,
+                    'recurrence': selectedRecurrence,
+                  }),
             child: Text(isRo ? 'Continuă' : 'Continue'),
           ),
         ],
