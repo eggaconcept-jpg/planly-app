@@ -8,7 +8,6 @@ import 'package:app_links/app_links.dart';
 import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
-import 'package:flutter_svg/flutter_svg.dart';
 import 'package:flutter/cupertino.dart';
 import 'package:share_plus/share_plus.dart';
 
@@ -19,6 +18,8 @@ import 'services/notification_service.dart';
 import 'services/peer_service.dart';
 import 'services/workspace_sync_service.dart';
 import 'legal/legal_document_page.dart';
+import 'pages/task_details_page.dart';
+import 'widgets/multi_date_picker_dialog.dart';
 
 final ValueNotifier<bool> _worklioAdsAllowed = ValueNotifier<bool>(false);
 bool _privacyOptionsRequired = false;
@@ -94,16 +95,14 @@ class WorklioLogoMark extends StatelessWidget {
   final double size;
 
   @override
-  Widget build(BuildContext context) => Container(
-    width: size,
-    height: size,
-    decoration: BoxDecoration(
-      color: const Color(0xFFF0F1FF),
-      borderRadius: BorderRadius.circular(size * 0.27),
-      border: Border.all(color: const Color(0xFFE1E5FF)),
+  Widget build(BuildContext context) => ClipRRect(
+    borderRadius: BorderRadius.circular(size * 0.22),
+    child: Image.asset(
+      'assets/worklio_logo_original.jpg',
+      width: size,
+      height: size,
+      fit: BoxFit.contain,
     ),
-    padding: EdgeInsets.all(size * 0.12),
-    child: SvgPicture.asset('assets/worklio_icon.svg', fit: BoxFit.contain),
   );
 }
 
@@ -304,8 +303,18 @@ class _ConsentGateState extends State<ConsentGate> {
   @override
   Widget build(BuildContext context) {
     if (_loading) return const Scaffold(body: Center(child: CircularProgressIndicator()));
-    if (_accepted) return const PlannerHomePage();
+    if (_accepted) return const WorkspaceLandingPage();
     final ro = Localizations.localeOf(context).languageCode == 'ro';
+    const languageNames = <String, String>{
+      'ro': 'Română',
+      'en': 'English',
+      'es': 'Español',
+      'de': 'Deutsch',
+      'fr': 'Français',
+      'it': 'Italiano',
+      'tr': 'Türkçe',
+      'pt': 'Português',
+    };
     return Scaffold(
       body: SafeArea(
         child: Center(
@@ -315,8 +324,29 @@ class _ConsentGateState extends State<ConsentGate> {
               padding: const EdgeInsets.all(24),
               shrinkWrap: true,
               children: [
-                const SizedBox(height: 32),
-                Image.asset('assets/worklio_logo_original.jpg', width: 250, height: 250, fit: BoxFit.contain),
+                Align(
+                  alignment: Alignment.centerRight,
+                  child: PopupMenuButton<String>(
+                    tooltip: ro ? 'Alege limba' : 'Choose language',
+                    onSelected: (value) {
+                      PlanlyLocale.current.value = Locale(value);
+                      unawaited(TaskDatabase.instance.saveSetting('app_language', value));
+                    },
+                    itemBuilder: (_) => PlanlyLocale.supported.map((locale) {
+                      final code = locale.languageCode;
+                      return PopupMenuItem<String>(
+                        value: code,
+                        child: Text(languageNames[code] ?? code),
+                      );
+                    }).toList(),
+                    child: Chip(
+                      avatar: const Icon(Icons.language, size: 18),
+                      label: Text(languageNames[Localizations.localeOf(context).languageCode] ?? 'English'),
+                    ),
+                  ),
+                ),
+                const SizedBox(height: 16),
+                Image.asset('assets/worklio_logo_original.jpg', width: 220, height: 220, fit: BoxFit.contain),
                 const SizedBox(height: 20),
                 Text(
                   'Worklio',
@@ -375,6 +405,183 @@ class _ConsentGateState extends State<ConsentGate> {
   }
 }
 
+
+class WorkspaceLandingPage extends StatefulWidget {
+  const WorkspaceLandingPage({super.key});
+  @override
+  State<WorkspaceLandingPage> createState() => _WorkspaceLandingPageState();
+}
+
+class _WorkspaceLandingPageState extends State<WorkspaceLandingPage> {
+  final _db = TaskDatabase.instance;
+  final _team = TextEditingController();
+  final _slug = TextEditingController();
+  final _person = TextEditingController();
+  final _join = TextEditingController();
+  bool _loading = true, _busy = false;
+  String? _workspaceName, _workspaceId;
+  static const _names = {'ro':'Română','en':'English','es':'Español','de':'Deutsch','fr':'Français','it':'Italiano','tr':'Türkçe','pt':'Português'};
+  bool get _ro => Localizations.localeOf(context).languageCode == 'ro';
+
+  @override
+  void initState() { super.initState(); _load(); }
+
+  Future<void> _load() async {
+    final active = await _db.getSetting('workspace_share_active') == '1';
+    final name = await _db.getSetting('workspace_name');
+    final id = await _db.getSetting('workspace_share_id');
+    _person.text = await _db.getParticipantName() ?? '';
+    if (!mounted) return;
+    setState(() { _workspaceName = active ? (name ?? 'Worklio') : null; _workspaceId = active ? id : null; _loading = false; });
+  }
+
+  Future<void> _language(String code) async {
+    PlanlyLocale.current.value = Locale(code);
+    await _db.saveSetting('app_language', code);
+    if (mounted) setState(() {});
+  }
+
+  Future<void> _open() async {
+    if (mounted) Navigator.of(context).pushReplacement(MaterialPageRoute(builder: (_) => const PlannerHomePage()));
+  }
+
+  Future<void> _create() async {
+    final team = _team.text.trim(), person = _person.text.trim();
+    if (team.isEmpty || person.isEmpty || _busy) {
+      ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(_ro ? 'Completează numele echipei și numele tău.' : 'Enter a team name and your name.')));
+      return;
+    }
+    setState(() => _busy = true);
+    try {
+      await _db.saveParticipantName(person);
+      await _db.saveSetting('workspace_name', team);
+      await _db.saveSetting('workspace_slug', _slug.text.trim());
+      final id = await _db.getOrCreateWorkspaceShareId();
+      await _db.prepareWorkspaceOwnerShare();
+      final relay = await _db.getSetting('signaling_url') ?? defaultWorklioRelayUrl;
+      await _db.saveSetting('signaling_url', relay);
+      await WorkspaceSyncService.instance.connect(database: _db, signalingUrl: relay, workspaceId: id);
+      if (mounted) await _open();
+    } catch (e) {
+      if (mounted) ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text((_ro ? 'Eroare la creare: ' : 'Creation error: ') + e.toString())));
+    } finally { if (mounted) setState(() => _busy = false); }
+  }
+
+  Future<void> _joinWorkspace() async {
+    final raw = _join.text.trim();
+    if (raw.isEmpty || _busy) return;
+    Uri? invite;
+    try {
+      final parsed = Uri.parse(raw);
+      invite = (parsed.scheme == 'worklio' || parsed.scheme == 'planly' || (parsed.hasScheme && parsed.host.isNotEmpty))
+        ? parsed
+        : Uri(scheme:'worklio', host:'join', pathSegments:[raw.replaceFirst(RegExp(r'^#'), '')], queryParameters:{'kind':'workspace'});
+    } catch (_) {}
+    if (invite == null || invite.pathSegments.isEmpty) {
+      ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(_ro ? 'Link sau cod invalid.' : 'Invalid link or code.')));
+      return;
+    }
+    final id = invite.pathSegments.last;
+    if (id.length < 20 || id.length > 80 || !id.split('').every((ch) => RegExp(r'[A-Za-z0-9_-]').hasMatch(ch))) {
+      ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(_ro ? 'Cod invalid.' : 'Invalid workspace code.')));
+      return;
+    }
+    setState(() => _busy = true);
+    try {
+      if (_person.text.trim().isNotEmpty) await _db.saveParticipantName(_person.text.trim());
+      final relay = invite.queryParameters['relay'];
+      if (relay != null) {
+        final u = Uri.tryParse(relay);
+        if (u != null && u.scheme == 'https' && u.host.isNotEmpty) await _db.saveSetting('signaling_url', u.scheme + '://' + u.authority);
+      }
+      await _db.activateWorkspaceMembership(id);
+      await _db.saveSetting('workspace_name', _ro ? 'Spațiu partajat' : 'Shared workspace');
+      final endpoint = await _db.getSetting('signaling_url') ?? defaultWorklioRelayUrl;
+      await WorkspaceSyncService.instance.connect(database: _db, signalingUrl: endpoint, workspaceId: id);
+      if (mounted) await _open();
+    } catch (e) {
+      if (mounted) ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text((_ro ? 'Eroare la conectare: ' : 'Connection error: ') + e.toString())));
+    } finally { if (mounted) setState(() => _busy = false); }
+  }
+
+  Widget _card(Widget child) => Card(
+    color: Colors.white, elevation: 0,
+    shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(22), side: const BorderSide(color: Color(0xFFE2E4EB))),
+    child: Padding(padding: const EdgeInsets.all(18), child: child),
+  );
+
+  InputDecoration _field(String hint) => InputDecoration(
+    hintText: hint, filled: true, fillColor: const Color(0xFFF5F6FA),
+    contentPadding: const EdgeInsets.symmetric(horizontal: 16, vertical: 18),
+    border: OutlineInputBorder(borderRadius: BorderRadius.circular(16), borderSide: const BorderSide(color: Color(0xFFE1E3EA))),
+    enabledBorder: OutlineInputBorder(borderRadius: BorderRadius.circular(16), borderSide: const BorderSide(color: Color(0xFFE1E3EA))),
+  );
+
+  Widget _action(String label, VoidCallback? callback) => DecoratedBox(
+    decoration: BoxDecoration(gradient: const LinearGradient(colors:[Color(0xFF5850ED),Color(0xFF09B7B0)]), borderRadius: BorderRadius.circular(15)),
+    child: ElevatedButton(onPressed: callback, style: ElevatedButton.styleFrom(backgroundColor:Colors.transparent,foregroundColor:Colors.white,shadowColor:Colors.transparent,padding:const EdgeInsets.symmetric(horizontal:18,vertical:17),shape:RoundedRectangleBorder(borderRadius:BorderRadius.circular(15))), child:Text(label,style:const TextStyle(fontWeight:FontWeight.w700))),
+  );
+
+  @override
+  void dispose() { _team.dispose(); _slug.dispose(); _person.dispose(); _join.dispose(); super.dispose(); }
+
+  @override
+  Widget build(BuildContext context) {
+    final lang = Localizations.localeOf(context).languageCode;
+    final strings = AppStrings.of(context);
+    return Scaffold(body: SafeArea(child: _loading ? const Center(child:CircularProgressIndicator()) : LayoutBuilder(builder:(context,box) {
+      final wide = box.maxWidth > 620;
+      return Center(child:ConstrainedBox(constraints:const BoxConstraints(maxWidth:760),child:ListView(
+        padding:EdgeInsets.fromLTRB(wide?28:20,24,wide?28:20,32),
+        children:[
+          Row(children:[
+            const WorklioLogoMark(size:62), const SizedBox(width:14),
+            const Expanded(child:Column(crossAxisAlignment:CrossAxisAlignment.start,children:[
+              Text('Worklio',style:TextStyle(fontSize:28,fontWeight:FontWeight.w800,color:Color(0xFF20212B))),
+              SizedBox(height:3),Text('Work together, no account needed',style:TextStyle(fontSize:14,color:Color(0xFF777B88))),
+            ])),
+            PopupMenuButton<String>(tooltip:_ro?'Alege limba':'Choose language',onSelected:_language,
+              itemBuilder:(_)=>PlanlyLocale.supported.map((l)=>PopupMenuItem(value:l.languageCode,child:Text(_names[l.languageCode]??l.languageCode))).toList(),
+              child:Container(padding:const EdgeInsets.symmetric(horizontal:14,vertical:13),decoration:BoxDecoration(color:const Color(0xFFF7F7FA),border:Border.all(color:const Color(0xFFE2E4EB)),borderRadius:BorderRadius.circular(15)),child:Row(mainAxisSize:MainAxisSize.min,children:[Text(_names[lang]??'English'),const Icon(Icons.keyboard_arrow_down,size:18)]))),
+          ]),
+          const SizedBox(height:24),
+          _card(Column(crossAxisAlignment:CrossAxisAlignment.start,children:[
+            Text(_ro?'Spațiu de lucru nou':'New workspace',style:const TextStyle(fontSize:22,fontWeight:FontWeight.w800)),
+            const SizedBox(height:18),
+            TextField(controller:_team,decoration:_field(_ro?'Numele echipei':'Team name')),
+            const SizedBox(height:12),
+            Row(children:[Expanded(child:TextField(controller:_slug,decoration:_field(_ro?'Link personalizat (opțional)':'Custom link (optional)'))),const SizedBox(width:10),_action(_ro?'Creează':'Create',_busy?null:_create)]),
+            const SizedBox(height:12),
+            TextField(controller:_person,decoration:_field(_ro?'Numele tău':'Your name')),
+          ])),
+          const SizedBox(height:18),
+          _card(Row(children:[Expanded(child:TextField(controller:_join,decoration:_field(_ro?'Introdu linkul sau codul primit':'Paste the link or code you received'),onSubmitted:(_)=>_joinWorkspace())),const SizedBox(width:10),_action(_ro?'Intră':'Join',_busy?null:_joinWorkspace)])),
+          const SizedBox(height:18),
+          _card(Column(crossAxisAlignment:CrossAxisAlignment.start,children:[
+            Text(_ro?'Spațiile tale de lucru':'Your workspaces',style:const TextStyle(fontSize:22,fontWeight:FontWeight.w800)),
+            const SizedBox(height:14),
+            if(_workspaceId==null) Padding(padding:const EdgeInsets.symmetric(vertical:12),child:Text(_ro?'Spațiile de lucru create sau accesate vor apărea aici.':'Workspaces you create or join will appear here.',style:const TextStyle(color:Color(0xFF777B88))))
+            else Row(children:[
+              Expanded(child:Column(crossAxisAlignment:CrossAxisAlignment.start,children:[
+                Text(_workspaceName??'Worklio',style:const TextStyle(fontSize:18,fontWeight:FontWeight.w800)),
+                Text('#'+_workspaceId!.substring(0,_workspaceId!.length>8?8:_workspaceId!.length),style:const TextStyle(color:Color(0xFF777B88))),
+              ])),
+              OutlinedButton(onPressed:_open,style:OutlinedButton.styleFrom(padding:const EdgeInsets.symmetric(horizontal:20,vertical:16),shape:RoundedRectangleBorder(borderRadius:BorderRadius.circular(15))),child:Text(_ro?'Deschide':'Open')),
+            ]),
+          ])),
+          const SizedBox(height:22),
+          Wrap(alignment:WrapAlignment.center,spacing:8,children:[
+            TextButton(onPressed:()=>Navigator.of(context).push(MaterialPageRoute(builder:(_)=>const LegalDocumentPage(privacy:false))),child:Text(strings.t('terms'))),
+            const Text('·'),
+            TextButton(onPressed:()=>Navigator.of(context).push(MaterialPageRoute(builder:(_)=>const LegalDocumentPage(privacy:true))),child:Text(strings.t('privacy'))),
+          ]),
+          if(_busy) const Padding(padding:EdgeInsets.only(top:12),child:Center(child:CircularProgressIndicator())),
+        ],
+      )));
+    })));
+  }
+}
+
 class PlannerHomePage extends StatefulWidget {
   const PlannerHomePage({super.key});
 
@@ -388,6 +595,9 @@ class _PlannerHomePageState extends State<PlannerHomePage> {
   bool _isLoading = true;
   List<Map<String, Object?>> _sharedProjects = [];
   int _selectedTab = 0;
+  String _taskSearch = '';
+  String _taskFilter = 'all';
+  bool _showKanban = false;
   DateTime _visibleMonth = DateUtils.dateOnly(DateTime.now());
   DateTime _selectedDate = DateUtils.dateOnly(DateTime.now());
   StreamSubscription<void>? _databaseChanges;
@@ -405,8 +615,25 @@ class _PlannerHomePageState extends State<PlannerHomePage> {
       unawaited(_loadSharedProjects());
     });
     _initializeNotifications();
+    unawaited(_restoreWorkspaceConnection());
     _loadTasks();
     _loadSharedProjects();
+  }
+
+  Future<void> _restoreWorkspaceConnection() async {
+    if (await _database.getSetting('workspace_share_active') != '1') return;
+    final workspaceId = await _database.getOrCreateWorkspaceShareId();
+    final relay = await _database.getSetting('signaling_url') ?? defaultWorklioRelayUrl;
+    if (relay.isEmpty) return;
+    try {
+      await WorkspaceSyncService.instance.connect(
+        database: _database,
+        signalingUrl: relay,
+        workspaceId: workspaceId,
+      );
+    } catch (error) {
+      debugPrint('Worklio workspace reconnect failed: $error');
+    }
   }
 
   Future<void> _initializeNotifications() async {
@@ -448,6 +675,7 @@ class _PlannerHomePageState extends State<PlannerHomePage> {
   }
 
   Future<void> _addTask() async {
+    final isRo = Localizations.localeOf(context).languageCode == 'ro';
     final titleController = TextEditingController();
     final assigneeController = TextEditingController();
     final categoryController = TextEditingController();
@@ -456,7 +684,7 @@ class _PlannerHomePageState extends State<PlannerHomePage> {
     final details = await showDialog<Map<String, String>>(
       context: context,
       builder: (context) => AlertDialog(
-        title: const Text('New task'),
+        title: Text(isRo ? 'Sarcină nouă' : 'New task'),
         content: StatefulBuilder(
           builder: (context, updateDialog) => SingleChildScrollView(
             child: Column(
@@ -466,41 +694,42 @@ class _PlannerHomePageState extends State<PlannerHomePage> {
                   controller: titleController,
                   autofocus: true,
                   textCapitalization: TextCapitalization.sentences,
-                  decoration: const InputDecoration(labelText: 'Task', hintText: 'What needs to be done?'),
+                  decoration: InputDecoration(labelText: isRo ? 'Sarcină' : 'Task', hintText: isRo ? 'Ce trebuie făcut?' : 'What needs to be done?'),
+                  onChanged: (_) => updateDialog(() {}),
                 ),
                 const SizedBox(height: 12),
                 TextField(
                   controller: assigneeController,
                   textCapitalization: TextCapitalization.words,
-                  decoration: const InputDecoration(labelText: 'Assigned to (optional)', hintText: 'Person responsible'),
+                  decoration: InputDecoration(labelText: isRo ? 'Responsabil (opțional)' : 'Assigned to (optional)', hintText: isRo ? 'Persoana responsabilă' : 'Person responsible'),
                 ),
                 const SizedBox(height: 12),
                 TextField(
                   controller: categoryController,
                   textCapitalization: TextCapitalization.sentences,
-                  decoration: const InputDecoration(labelText: 'Category (optional)', hintText: 'Work, Home, Personal...'),
+                  decoration: InputDecoration(labelText: isRo ? 'Categorie (opțional)' : 'Category (optional)', hintText: isRo ? 'Serviciu, Acasă, Personal...' : 'Work, Home, Personal...'),
                 ),
                 const SizedBox(height: 12),
                 DropdownButtonFormField<String>(
                   value: selectedPriority,
-                  decoration: const InputDecoration(labelText: 'Priority'),
-                  items: const [
-                    DropdownMenuItem(value: 'low', child: Text('Low')),
-                    DropdownMenuItem(value: 'normal', child: Text('Normal')),
-                    DropdownMenuItem(value: 'high', child: Text('High')),
-                    DropdownMenuItem(value: 'urgent', child: Text('Urgent')),
+                  decoration: InputDecoration(labelText: isRo ? 'Prioritate' : 'Priority'),
+                  items: [
+                    DropdownMenuItem(value: 'low', child: Text(isRo ? 'Scăzută' : 'Low')),
+                    DropdownMenuItem(value: 'normal', child: Text(isRo ? 'Normală' : 'Normal')),
+                    DropdownMenuItem(value: 'high', child: Text(isRo ? 'Ridicată' : 'High')),
+                    DropdownMenuItem(value: 'urgent', child: Text(isRo ? 'Urgentă' : 'Urgent')),
                   ],
                   onChanged: (value) => updateDialog(() => selectedPriority = value ?? 'normal'),
                 ),
                 const SizedBox(height: 12),
                 DropdownButtonFormField<String>(
                   value: selectedRecurrence,
-                  decoration: const InputDecoration(labelText: 'Repeat'),
-                  items: const [
-                    DropdownMenuItem(value: 'none', child: Text('Does not repeat')),
-                    DropdownMenuItem(value: 'daily', child: Text('Every day')),
-                    DropdownMenuItem(value: 'weekly', child: Text('Every week')),
-                    DropdownMenuItem(value: 'monthly', child: Text('Every month')),
+                  decoration: InputDecoration(labelText: isRo ? 'Repetare' : 'Repeat'),
+                  items: [
+                    DropdownMenuItem(value: 'none', child: Text(isRo ? 'Nu se repetă' : 'Does not repeat')),
+                    DropdownMenuItem(value: 'daily', child: Text(isRo ? 'Zilnic' : 'Every day')),
+                    DropdownMenuItem(value: 'weekly', child: Text(isRo ? 'Săptămânal' : 'Every week')),
+                    DropdownMenuItem(value: 'monthly', child: Text(isRo ? 'Lunar' : 'Every month')),
                   ],
                   onChanged: (value) => updateDialog(() => selectedRecurrence = value ?? 'none'),
                 ),
@@ -511,14 +740,16 @@ class _PlannerHomePageState extends State<PlannerHomePage> {
         actions: [
           TextButton(onPressed: () => Navigator.pop(context), child: Text(AppStrings.of(context).t('cancel'))),
           FilledButton(
-            onPressed: () => Navigator.pop(context, {
-              'title': titleController.text.trim(),
-              'assignedTo': assigneeController.text.trim(),
-              'category': categoryController.text.trim(),
-              'priority': selectedPriority,
-              'recurrence': selectedRecurrence,
-            }),
-            child: const Text('Continue'),
+            onPressed: titleController.text.trim().isEmpty
+                ? null
+                : () => Navigator.pop(context, {
+                    'title': titleController.text.trim(),
+                    'assignedTo': assigneeController.text.trim(),
+                    'category': categoryController.text.trim(),
+                    'priority': selectedPriority,
+                    'recurrence': selectedRecurrence,
+                  }),
+            child: Text(isRo ? 'Continuă' : 'Continue'),
           ),
         ],
       ),
@@ -534,45 +765,33 @@ class _PlannerHomePageState extends State<PlannerHomePage> {
     final priority = details?['priority'] ?? 'normal';
     final recurrence = details?['recurrence'] ?? 'none';
 
-    final dueDates = <DateTime>[];
-    var chooseAnother = await showDialog<bool>(
+    final shouldSchedule = await showDialog<bool>(
       context: context,
-      builder: (context) => AlertDialog(
-        title: const Text('Schedule this task?'),
-        content: const Text('You can assign this task to several days in your calendar.'),
+      builder: (dialogContext) => AlertDialog(
+        title: Text(isRo ? 'Programezi sarcina?' : 'Schedule this task?'),
+        content: Text(isRo
+            ? 'Poți selecta simultan toate zilele în care trebuie realizată sarcina.'
+            : 'Select all dates for this task in one calendar.'),
         actions: [
-          TextButton(onPressed: () => Navigator.pop(context, false), child: const Text('No dates')),
-          FilledButton(onPressed: () => Navigator.pop(context, true), child: const Text('Choose days')),
+          TextButton(
+            onPressed: () => Navigator.pop(dialogContext, false),
+            child: Text(isRo ? 'Fără dată' : 'No date'),
+          ),
+          FilledButton(
+            onPressed: () => Navigator.pop(dialogContext, true),
+            child: Text(isRo ? 'Alege zilele' : 'Choose dates'),
+          ),
         ],
       ),
     ) ?? false;
 
-    while (chooseAnother && mounted) {
-      final picked = await showDatePicker(
-        context: context,
-        initialDate: dueDates.isEmpty ? _selectedDate : dueDates.last,
-        firstDate: DateTime(2020),
-        lastDate: DateTime(2100),
-      );
-      if (picked == null) break;
-      final date = DateUtils.dateOnly(picked);
-      if (!dueDates.any((item) => DateUtils.isSameDay(item, date))) {
-        dueDates.add(date);
-        dueDates.sort();
-      }
-      if (!mounted) break;
-      chooseAnother = await showDialog<bool>(
-        context: context,
-        builder: (context) => AlertDialog(
-          title: const Text('Add another day?'),
-          content: Text('${dueDates.length} day(s) selected. You can add more dates or finish.'),
-          actions: [
-            TextButton(onPressed: () => Navigator.pop(context, false), child: const Text('Done')),
-            FilledButton(onPressed: () => Navigator.pop(context, true), child: const Text('Add another day')),
-          ],
-        ),
-      ) ?? false;
-    }
+    final dueDates = shouldSchedule
+        ? (await showWorklioMultiDatePicker(
+              context: context,
+              initialDate: _selectedDate,
+              isRomanian: isRo,
+            ) ?? <DateTime>[])
+        : <DateTime>[];
 
     DateTime? recurrenceEnd;
     if (recurrence != 'none' && dueDates.isNotEmpty) {
@@ -590,10 +809,17 @@ class _PlannerHomePageState extends State<PlannerHomePage> {
           } else if (recurrence == 'weekly') {
             current = current.add(const Duration(days: 7));
           } else {
-            final nextMonth = current.month == 12
-                ? DateTime(current.year + 1, 1, current.day)
-                : DateTime(current.year, current.month + 1, current.day);
-            current = nextMonth;
+            final nextYear = current.month == 12 ? current.year + 1 : current.year;
+            final nextMonthNumber = current.month == 12 ? 1 : current.month + 1;
+            final lastDayOfNextMonth = DateUtils.getDaysInMonth(
+              nextYear,
+              nextMonthNumber,
+            );
+            current = DateTime(
+              nextYear,
+              nextMonthNumber,
+              current.day.clamp(1, lastDayOfNextMonth).toInt(),
+            );
           }
         }
       }
@@ -606,11 +832,11 @@ class _PlannerHomePageState extends State<PlannerHomePage> {
       final wantsReminder = await showDialog<bool>(
         context: context,
         builder: (context) => AlertDialog(
-          title: const Text('Set a reminder?'),
-          content: const Text('Choose a time for the first scheduled day.'),
+          title: Text(isRo ? 'Setezi un memento?' : 'Set a reminder?'),
+          content: Text(isRo ? 'Alege ora pentru prima zi programată.' : 'Choose a time for the first scheduled day.'),
           actions: [
-            TextButton(onPressed: () => Navigator.pop(context, false), child: const Text('No reminder')),
-            FilledButton(onPressed: () => Navigator.pop(context, true), child: const Text('Choose time')),
+            TextButton(onPressed: () => Navigator.pop(context, false), child: Text(isRo ? 'Fără memento' : 'No reminder')),
+            FilledButton(onPressed: () => Navigator.pop(context, true), child: Text(isRo ? 'Alege ora' : 'Choose time')),
           ],
         ),
       );
@@ -627,7 +853,7 @@ class _PlannerHomePageState extends State<PlannerHomePage> {
             reminderAt = candidate;
           } else if (mounted) {
             ScaffoldMessenger.of(context).showSnackBar(
-              const SnackBar(content: Text('Choose a future reminder time.')),
+              SnackBar(content: Text(isRo ? 'Alege o oră viitoare pentru memento.' : 'Choose a future reminder time.')),
             );
           }
         }
@@ -654,7 +880,7 @@ class _PlannerHomePageState extends State<PlannerHomePage> {
         );
       } else if (mounted) {
         ScaffoldMessenger.of(context).showSnackBar(
-          const SnackBar(content: Text('Enable notifications in your device settings to receive reminders.')),
+          SnackBar(content: Text(isRo ? 'Activează notificările în setările telefonului pentru a primi mementouri.' : 'Enable notifications in your device settings to receive reminders.')),
         );
       }
     }
@@ -669,9 +895,100 @@ class _PlannerHomePageState extends State<PlannerHomePage> {
     });
   }
 
-  Future<void> _toggleTask(PlanlyTask task, bool isDone) async {
-    final updated = task.copyWith(isDone: isDone);
+  Future<void> _editTask(PlanlyTask task) async {
+    final isRo = Localizations.localeOf(context).languageCode == 'ro';
+    final titleController = TextEditingController(text: task.title);
+    final assigneeController = TextEditingController(text: task.assignedTo ?? '');
+    final categoryController = TextEditingController(text: task.category);
+    var priority = task.priority;
+    final result = await showDialog<Map<String, String>>(
+      context: context,
+      builder: (dialogContext) => StatefulBuilder(
+        builder: (dialogContext, updateDialog) => AlertDialog(
+          title: Text(isRo ? 'Editează sarcina' : 'Edit task'),
+          content: SingleChildScrollView(
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                TextField(
+                  controller: titleController,
+                  autofocus: true,
+                  textCapitalization: TextCapitalization.sentences,
+                  decoration: InputDecoration(labelText: isRo ? 'Denumire' : 'Task title'),
+                ),
+                const SizedBox(height: 12),
+                TextField(
+                  controller: assigneeController,
+                  textCapitalization: TextCapitalization.words,
+                  decoration: InputDecoration(labelText: isRo ? 'Responsabil' : 'Assigned to'),
+                ),
+                const SizedBox(height: 12),
+                TextField(
+                  controller: categoryController,
+                  textCapitalization: TextCapitalization.sentences,
+                  decoration: InputDecoration(labelText: isRo ? 'Categorie' : 'Category'),
+                ),
+                const SizedBox(height: 12),
+                DropdownButtonFormField<String>(
+                  value: priority,
+                  decoration: InputDecoration(labelText: isRo ? 'Prioritate' : 'Priority'),
+                  items: [
+                    DropdownMenuItem(value: 'low', child: Text(isRo ? 'Scăzută' : 'Low')),
+                    DropdownMenuItem(value: 'normal', child: Text(isRo ? 'Normală' : 'Normal')),
+                    DropdownMenuItem(value: 'high', child: Text(isRo ? 'Ridicată' : 'High')),
+                    DropdownMenuItem(value: 'urgent', child: Text(isRo ? 'Urgentă' : 'Urgent')),
+                  ],
+                  onChanged: (value) => updateDialog(() => priority = value ?? 'normal'),
+                ),
+              ],
+            ),
+          ),
+          actions: [
+            TextButton(
+              onPressed: () => Navigator.pop(dialogContext),
+              child: Text(isRo ? 'Anulează' : 'Cancel'),
+            ),
+            FilledButton(
+              onPressed: () => Navigator.pop(dialogContext, {
+                'title': titleController.text.trim(),
+                'assignedTo': assigneeController.text.trim(),
+                'category': categoryController.text.trim(),
+                'priority': priority,
+              }),
+              child: Text(isRo ? 'Salvează' : 'Save'),
+            ),
+          ],
+        ),
+      ),
+    );
+    titleController.dispose();
+    assigneeController.dispose();
+    categoryController.dispose();
+    if (result == null || !mounted) return;
+    final title = result['title'] ?? '';
+    if (title.isEmpty) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(content: Text(isRo ? 'Denumirea nu poate fi goală.' : 'Task title cannot be empty.')),
+      );
+      return;
+    }
+    final updated = task.copyWith(
+      title: title,
+      assignedTo: result['assignedTo'],
+      clearAssignedTo: (result['assignedTo'] ?? '').isEmpty,
+      category: result['category'] ?? '',
+      priority: result['priority'] ?? task.priority,
+    );
     await _database.updateTask(updated);
+    if (!mounted) return;
+    setState(() {
+      _tasks = _tasks.map((item) => item.id == task.id ? updated : item).toList();
+    });
+  }
+
+  Future<void> _toggleTask(PlanlyTask task, bool isDone) async {
+    final actor = await _database.getParticipantName() ?? 'You';
+    await _database.setTaskDone(task, isDone, actor: actor);
     if (task.id != null) {
       if (isDone) {
         await NotificationService.instance.cancelReminder(task.id!);
@@ -684,19 +1001,12 @@ class _PlannerHomePageState extends State<PlannerHomePage> {
       }
     }
     if (!mounted) return;
-    setState(() {
-      _tasks = _tasks
-          .map((item) => item.id == task.id ? updated : item)
-          .toList()
-        ..sort((a, b) {
-          if (a.isDone != b.isDone) return a.isDone ? 1 : -1;
-          return b.createdAt.compareTo(a.createdAt);
-        });
-    });
+    await _loadTasks();
   }
 
   Future<void> _toggleTaskDate(PlanlyTask task, DateTime date, bool isDone) async {
-    await _database.setTaskDateDone(task, date, isDone);
+    final actor = await _database.getParticipantName() ?? 'You';
+    await _database.setTaskDateDone(task, date, isDone, actor: actor);
     if (!mounted) return;
     await _loadTasks();
   }
@@ -710,22 +1020,23 @@ class _PlannerHomePageState extends State<PlannerHomePage> {
   }
 
   String _dateLabel(DateTime date) {
-    const months = [
-      'Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun',
-      'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec',
-    ];
+    final isRo = Localizations.localeOf(context).languageCode == 'ro';
+    const monthsEn = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
+    const monthsRo = ['Ian', 'Feb', 'Mar', 'Apr', 'Mai', 'Iun', 'Iul', 'Aug', 'Sep', 'Oct', 'Noi', 'Dec'];
+    final months = isRo ? monthsRo : monthsEn;
     return '${months[date.month - 1]} ${date.day}';
   }
 
   String _monthLabel(DateTime date) {
-    const months = [
-      'January', 'February', 'March', 'April', 'May', 'June',
-      'July', 'August', 'September', 'October', 'November', 'December',
-    ];
+    final isRo = Localizations.localeOf(context).languageCode == 'ro';
+    const monthsEn = ['January', 'February', 'March', 'April', 'May', 'June', 'July', 'August', 'September', 'October', 'November', 'December'];
+    const monthsRo = ['Ianuarie', 'Februarie', 'Martie', 'Aprilie', 'Mai', 'Iunie', 'Iulie', 'August', 'Septembrie', 'Octombrie', 'Noiembrie', 'Decembrie'];
+    final months = isRo ? monthsRo : monthsEn;
     return '${months[date.month - 1]} ${date.year}';
   }
 
   Widget _buildTaskCard(PlanlyTask task) {
+    final isRo = Localizations.localeOf(context).languageCode == 'ro';
     final dates = task.scheduledDates;
     return Card(
       elevation: 0,
@@ -735,29 +1046,45 @@ class _PlannerHomePageState extends State<PlannerHomePage> {
       child: Column(
         children: [
           ListTile(
+            onTap: () => Navigator.of(context).push(MaterialPageRoute(
+              builder: (_) => TaskDetailsPage(task: task),
+            )),
             title: Text(task.title, style: TextStyle(
               fontWeight: FontWeight.w700,
               decoration: task.isDone ? TextDecoration.lineThrough : null,
               color: task.isDone ? Colors.grey : null,
             )),
             subtitle: (task.assignedTo == null || task.assignedTo!.trim().isEmpty) &&
+                    (task.createdBy == null || task.createdBy!.trim().isEmpty) &&
                     task.category.isEmpty && task.priority == 'normal' && task.recurrence == 'none'
                 ? null
                 : Column(
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
+                      if (task.createdBy != null && task.createdBy!.trim().isNotEmpty)
+                        Text('${isRo ? 'Adăugată de' : 'Added by'}: ${task.createdBy}'),
                       if (task.assignedTo != null && task.assignedTo!.trim().isNotEmpty)
-                        Text('Assigned to: ${task.assignedTo}'),
-                      if (task.category.isNotEmpty) Text('Category: ${task.category}'),
-                      Text('Priority: ${task.priority[0].toUpperCase()}${task.priority.substring(1)}'),
+                        Text('${isRo ? 'Responsabil' : 'Assigned to'}: ${task.assignedTo}'),
+                      if (task.category.isNotEmpty) Text('${isRo ? 'Categorie' : 'Category'}: ${task.category}'),
+                      Text('${isRo ? 'Prioritate' : 'Priority'}: ${task.priority[0].toUpperCase()}${task.priority.substring(1)}'),
                       if (task.recurrence != 'none')
-                        Text('Repeats: ${task.recurrence} until ${task.recurrenceEnd == null ? '90-day plan' : _dateLabel(task.recurrenceEnd!)}'),
+                        Text('${isRo ? 'Repetare' : 'Repeats'}: ${task.recurrence} ${isRo ? 'până la' : 'until'} ${task.recurrenceEnd == null ? (isRo ? 'plan pe 90 de zile' : '90-day plan') : _dateLabel(task.recurrenceEnd!)}'),
                     ],
                   ),
-            trailing: IconButton(
-              tooltip: 'Delete task',
-              icon: const Icon(Icons.delete_outline),
-              onPressed: () => _deleteTask(task),
+            trailing: Row(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                IconButton(
+                  tooltip: Localizations.localeOf(context).languageCode == 'ro' ? 'Editează' : 'Edit task',
+                  icon: const Icon(Icons.edit_outlined),
+                  onPressed: () => _editTask(task),
+                ),
+                IconButton(
+                  tooltip: Localizations.localeOf(context).languageCode == 'ro' ? 'Șterge' : 'Delete task',
+                  icon: const Icon(Icons.delete_outline),
+                  onPressed: () => _deleteTask(task),
+                ),
+              ],
             ),
           ),
           if (dates.isEmpty)
@@ -765,7 +1092,10 @@ class _PlannerHomePageState extends State<PlannerHomePage> {
               dense: true,
               value: task.isDone,
               onChanged: (value) => _toggleTask(task, value ?? false),
-              title: const Text('Completed'),
+              title: Text(isRo ? 'Finalizată' : 'Completed'),
+              subtitle: task.isDone && task.completedByDates['__task__'] != null
+                  ? Text('${isRo ? 'Finalizată de' : 'Completed by'}: ${task.completedByDates['__task__']}')
+                  : null,
               controlAffinity: ListTileControlAffinity.leading,
             )
           else
@@ -775,15 +1105,85 @@ class _PlannerHomePageState extends State<PlannerHomePage> {
               onChanged: (value) => _toggleTaskDate(task, date, value ?? false),
               title: Text(_dateLabel(date)),
               controlAffinity: ListTileControlAffinity.leading,
-              subtitle: const Text('Mark this day separately'),
+              subtitle: task.isScheduledDateDone(date)
+                  ? Text('${isRo ? 'Finalizată de' : 'Completed by'}: ${task.completedByDates['${date.year.toString().padLeft(4, '0')}-${date.month.toString().padLeft(2, '0')}-${date.day.toString().padLeft(2, '0')}'] ?? 'You'}')
+                  : Text(isRo ? 'Bifează separat această zi' : 'Mark this day separately'),
             )),
         ],
       ),
     );
   }
 
+  Widget _kanbanColumn(String title, List<PlanlyTask> tasks, Color tint) {
+    return SizedBox(
+      width: 285,
+      child: Container(
+        padding: const EdgeInsets.all(12),
+        decoration: BoxDecoration(color: tint, borderRadius: BorderRadius.circular(20)),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Padding(
+              padding: const EdgeInsets.fromLTRB(4, 4, 4, 12),
+              child: Row(
+                children: [
+                  Text(title, style: const TextStyle(fontWeight: FontWeight.w800)),
+                  const SizedBox(width: 8),
+                  CircleAvatar(
+                    radius: 12,
+                    backgroundColor: Colors.white,
+                    child: Text('${tasks.length}', style: const TextStyle(fontSize: 11, fontWeight: FontWeight.w700)),
+                  ),
+                ],
+              ),
+            ),
+            if (tasks.isEmpty)
+              const Padding(
+                padding: EdgeInsets.all(16),
+                child: Text('Nothing here yet', style: TextStyle(color: Colors.black54)),
+              )
+            else
+              ...tasks.map(_buildTaskCard),
+          ],
+        ),
+      ),
+    );
+  }
+
+  Widget _dashboardMetric(String label, String value, IconData icon, Color background, Color foreground) {
+    return Container(
+      padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 13),
+      decoration: BoxDecoration(color: background, borderRadius: BorderRadius.circular(18)),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Icon(icon, color: foreground, size: 19),
+          const SizedBox(height: 8),
+          Text(value, style: TextStyle(color: foreground, fontSize: 22, fontWeight: FontWeight.w800)),
+          Text(label, maxLines: 1, overflow: TextOverflow.ellipsis,
+              style: TextStyle(color: foreground, fontSize: 11, fontWeight: FontWeight.w600)),
+        ],
+      ),
+    );
+  }
+
   Widget _buildTasksPage() {
+    final isRo = Localizations.localeOf(context).languageCode == 'ro';
     final completed = _tasks.where((task) => task.isDone).length;
+    final today = DateUtils.dateOnly(DateTime.now());
+    final dueToday = _tasks.where((task) => !task.isDone && task.scheduledDates.any((date) => DateUtils.isSameDay(date, today))).length;
+    final overdue = _tasks.where((task) => !task.isDone && task.scheduledDates.any((date) => DateUtils.dateOnly(date).isBefore(today))).length;
+    final urgent = _tasks.where((task) => !task.isDone && (task.priority == 'urgent' || task.priority == 'high')).length;
+    final visibleTasks = _tasks.where((task) {
+      final query = _taskSearch.trim().toLowerCase();
+      final matchesQuery = query.isEmpty || task.title.toLowerCase().contains(query) ||
+          task.category.toLowerCase().contains(query) ||
+          (task.assignedTo ?? '').toLowerCase().contains(query);
+      final matchesFilter = _taskFilter == 'all' ||
+          (_taskFilter == 'open' && !task.isDone) ||
+          (_taskFilter == 'done' && task.isDone);
+      return matchesQuery && matchesFilter;
+    }).toList();
     return ListView(
       padding: const EdgeInsets.fromLTRB(20, 12, 20, 100),
       children: [
@@ -856,20 +1256,53 @@ class _PlannerHomePageState extends State<PlannerHomePage> {
             ],
           ),
         ),
-        const SizedBox(height: 28),
+        const SizedBox(height: 18),
+        Row(
+          children: [
+            Expanded(child: _dashboardMetric(isRo ? 'Astăzi' : 'Due today', dueToday.toString(), Icons.today_rounded, const Color(0xFFEAF1FF), const Color(0xFF3868D8))),
+            const SizedBox(width: 9),
+            Expanded(child: _dashboardMetric(isRo ? 'Întârziate' : 'Overdue', overdue.toString(), Icons.warning_amber_rounded, const Color(0xFFFFEEEE), const Color(0xFFD84B55))),
+            const SizedBox(width: 9),
+            Expanded(child: _dashboardMetric(isRo ? 'Prioritare' : 'Priority', urgent.toString(), Icons.bolt_rounded, const Color(0xFFFFF4E5), const Color(0xFFCA7A19))),
+          ],
+        ),
+        const SizedBox(height: 22),
+        TextField(
+          onChanged: (value) => setState(() => _taskSearch = value),
+          decoration: InputDecoration(
+            hintText: isRo ? 'Caută sarcini, categorii sau persoane' : 'Search tasks, categories or people',
+            prefixIcon: Icon(Icons.search_rounded),
+            suffixIcon: Icon(Icons.tune_rounded),
+          ),
+        ),
+        const SizedBox(height: 10),
+        Wrap(
+          spacing: 8,
+          children: [
+            ChoiceChip(label: Text(isRo ? 'Toate' : 'All'), selected: _taskFilter == 'all', onSelected: (_) => setState(() => _taskFilter = 'all')),
+            ChoiceChip(label: Text(isRo ? 'De făcut' : 'To do'), selected: _taskFilter == 'open', onSelected: (_) => setState(() => _taskFilter = 'open')),
+            ChoiceChip(label: Text(isRo ? 'Finalizate' : 'Completed'), selected: _taskFilter == 'done', onSelected: (_) => setState(() => _taskFilter = 'done')),
+          ],
+        ),
+        const SizedBox(height: 22),
         Row(
           mainAxisAlignment: MainAxisAlignment.spaceBetween,
           children: [
             Text(
-              'My tasks',
+              isRo ? 'Sarcinile mele' : 'My tasks',
               style: Theme.of(context).textTheme.titleLarge?.copyWith(
                     fontWeight: FontWeight.w800,
                   ),
             ),
+            IconButton(
+              tooltip: _showKanban ? 'List view' : 'Board view',
+              onPressed: () => setState(() => _showKanban = !_showKanban),
+              icon: Icon(_showKanban ? Icons.view_agenda_rounded : Icons.view_kanban_rounded),
+            ),
             TextButton.icon(
               onPressed: _addTask,
               icon: const Icon(Icons.add, size: 18),
-              label: const Text('Add new'),
+              label: Text(isRo ? 'Adaugă' : 'Add new'),
             ),
           ],
         ),
@@ -879,8 +1312,25 @@ class _PlannerHomePageState extends State<PlannerHomePage> {
             padding: EdgeInsets.symmetric(vertical: 28),
             child: Center(child: Text('No tasks yet. Add your first one!')),
           )
+        else if (visibleTasks.isEmpty)
+          const Padding(
+            padding: EdgeInsets.symmetric(vertical: 24),
+            child: Center(child: Text('No tasks match your search or filter.')),
+          )
+        else if (_showKanban)
+          SingleChildScrollView(
+            scrollDirection: Axis.horizontal,
+            child: Row(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                _kanbanColumn(isRo ? 'De făcut' : 'To do', visibleTasks.where((task) => !task.isDone).toList(), const Color(0xFFEAF1FF)),
+                const SizedBox(width: 12),
+                _kanbanColumn(isRo ? 'Finalizate' : 'Completed', visibleTasks.where((task) => task.isDone).toList(), const Color(0xFFE9F8F0)),
+              ],
+            ),
+          )
         else
-          ..._tasks.map(_buildTaskCard),
+          ...visibleTasks.map(_buildTaskCard),
         const SizedBox(height: 18),
         Text(
           'Plan together',
@@ -908,6 +1358,7 @@ class _PlannerHomePageState extends State<PlannerHomePage> {
   }
 
   Widget _buildCalendarPage() {
+    final isRo = Localizations.localeOf(context).languageCode == 'ro';
     final firstDay = DateTime(_visibleMonth.year, _visibleMonth.month, 1);
     final daysInMonth = DateUtils.getDaysInMonth(_visibleMonth.year, _visibleMonth.month);
     final mondayOffset = firstDay.weekday - 1;
@@ -920,7 +1371,7 @@ class _PlannerHomePageState extends State<PlannerHomePage> {
       padding: const EdgeInsets.fromLTRB(20, 16, 20, 100),
       children: [
         Text(
-          'YOUR SCHEDULE',
+          isRo ? 'PROGRAMUL TĂU' : 'YOUR SCHEDULE',
           style: Theme.of(context).textTheme.labelMedium?.copyWith(
                 letterSpacing: 1.4,
                 color: Theme.of(context).colorScheme.primary,
@@ -929,7 +1380,7 @@ class _PlannerHomePageState extends State<PlannerHomePage> {
         ),
         const SizedBox(height: 8),
         Text(
-          'Calendar',
+          AppStrings.of(context).t('calendar'),
           style: Theme.of(context).textTheme.headlineLarge?.copyWith(
                 fontWeight: FontWeight.w800,
               ),
@@ -966,9 +1417,7 @@ class _PlannerHomePageState extends State<PlannerHomePage> {
                 ),
                 const SizedBox(height: 8),
                 Row(
-                  children: [
-                    'M', 'T', 'W', 'T', 'F', 'S', 'S'
-                  ].map((day) => Expanded(
+                  children: (isRo ? ['L', 'M', 'M', 'J', 'V', 'S', 'D'] : ['M', 'T', 'W', 'T', 'F', 'S', 'S']).map((day) => Expanded(
                     child: Center(
                       child: Padding(
                         padding: EdgeInsets.symmetric(vertical: 8),
@@ -1143,6 +1592,48 @@ class _PlannerHomePageState extends State<PlannerHomePage> {
     }
   }
 
+  Future<void> _editParticipantName() async {
+    final isRo = Localizations.localeOf(context).languageCode == 'ro';
+    final controller = TextEditingController(
+      text: await _database.getParticipantName() ?? '',
+    );
+    if (!mounted) {
+      controller.dispose();
+      return;
+    }
+    final name = await showDialog<String>(
+      context: context,
+      builder: (dialogContext) => AlertDialog(
+        title: Text(isRo ? 'Numele tău' : 'Your display name'),
+        content: TextField(
+          controller: controller,
+          autofocus: true,
+          textCapitalization: TextCapitalization.words,
+          decoration: InputDecoration(
+            hintText: isRo ? 'Cum te vor vedea ceilalți?' : 'How should others see you?',
+          ),
+          onSubmitted: (value) => Navigator.pop(dialogContext, value.trim()),
+        ),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.pop(dialogContext),
+            child: Text(isRo ? 'Anulează' : 'Cancel'),
+          ),
+          FilledButton(
+            onPressed: () => Navigator.pop(dialogContext, controller.text.trim()),
+            child: Text(isRo ? 'Salvează' : 'Save'),
+          ),
+        ],
+      ),
+    );
+    controller.dispose();
+    if (name == null || name.trim().isEmpty) return;
+    await _database.saveParticipantName(name.trim());
+    if (!mounted) return;
+    ScaffoldMessenger.of(context).showSnackBar(
+      SnackBar(content: Text(isRo ? 'Numele a fost salvat.' : 'Your name has been saved.')),
+    );
+  }
   Future<void> _showLanguagePicker() async {
     const languageNames = <String, String>{
       'ro': 'Română',
@@ -1324,6 +1815,11 @@ class _PlannerHomePageState extends State<PlannerHomePage> {
       appBar: AppBar(
         title: Row(mainAxisSize: MainAxisSize.min, children: [const WorklioLogoMark(size: 30), const SizedBox(width: 9), const Text('Worklio', style: TextStyle(fontWeight: FontWeight.w800, letterSpacing: -0.5))]),
         actions: [
+          IconButton(
+            tooltip: Localizations.localeOf(context).languageCode == 'ro' ? 'Schimbă limba' : 'Change language',
+            onPressed: _showLanguagePicker,
+            icon: const Icon(Icons.language_rounded),
+          ),
           PopupMenuButton<String>(
             onSelected: (value) {
               if (value == 'language') {
@@ -1361,8 +1857,12 @@ class _PlannerHomePageState extends State<PlannerHomePage> {
             ],
             icon: const Icon(Icons.more_vert),
           ),
-          const CircleAvatar(radius: 16, child: Icon(Icons.person_outline, size: 19)),
-          const SizedBox(width: 8),
+          IconButton(
+            tooltip: Localizations.localeOf(context).languageCode == 'ro' ? 'Numele participantului' : 'Participant name',
+            onPressed: _editParticipantName,
+            icon: const CircleAvatar(radius: 16, child: Icon(Icons.person_outline, size: 19)),
+          ),
+          const SizedBox(width: 4),
         ],
       ),
       body: SafeArea(

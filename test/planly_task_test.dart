@@ -45,6 +45,20 @@ void main() {
       expect(restored.isScheduledDateDone(day9), isFalse);
     });
 
+    test('serializes task creator and per-day completion participant', () {
+      final task = PlanlyTask(
+        id: 9,
+        title: 'Prepare weekly plan',
+        createdAt: DateTime.utc(2026, 12, 6),
+        createdBy: 'Adina',
+        completedByDates: const {'2026-12-07': 'Adina'},
+      );
+
+      final restored = PlanlyTask.fromMap(task.toMap());
+
+      expect(restored.createdBy, 'Adina');
+      expect(restored.completedByDates['2026-12-07'], 'Adina');
+    });
     test('copyWith updates completion state without changing title', () {
       final task = PlanlyTask(
         title: 'Call the team',

@@ -6,7 +6,7 @@ concurrency:
 
 on:
   push:
-    branches: [main]
+    branches: [main, feature/worklio-complete-experience]
   pull_request:
     branches: [main]
 
@@ -16,18 +16,64 @@ jobs:
     steps:
       - name: Check out repository
         uses: actions/checkout@v4
-
       - name: Set up Flutter
         uses: subosito/flutter-action@v2
         with:
           channel: stable
           cache: true
-
       - name: Install dependencies
         run: flutter pub get
-
       - name: Analyze
         run: flutter analyze --no-fatal-infos
-
       - name: Run tests
         run: flutter test
+
+  build-android-apk:
+    needs: analyze-and-test
+    runs-on: ubuntu-latest
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@v4
+      - name: Set up Flutter
+        uses: subosito/flutter-action@v2
+        with:
+          channel: stable
+          cache: true
+      - name: Install dependencies
+        run: flutter pub get
+      - name: Generate original Worklio launcher icons
+        run: dart run flutter_launcher_icons
+      - name: Build release APK
+        run: flutter build apk --release
+      - name: Upload installable APK
+        uses: actions/upload-artifact@v4
+        with:
+          name: worklio-android-release
+          path: build/app/outputs/flutter-apk/app-release.apk
+          if-no-files-found: error
+          retention-days: 30
+
+  validate-android-apk:
+    needs: build-android-apk
+    runs-on: ubuntu-latest
+    steps:
+      - name: Download release APK
+        uses: actions/download-artifact@v4
+        with:
+          name: worklio-android-release
+          path: artifacts
+      - name: Verify APK archive and native architectures
+        shell: bash
+        run: |
+          set -euo pipefail
+          APK="artifacts/app-release.apk"
+          test -s "$APK"
+          unzip -t "$APK"
+          for abi in arm64-v8a armeabi-v7a x86_64; do
+            unzip -Z1 "$APK" | grep -q "^lib/$abi/"
+          done
+          AAPT="$(find "$ANDROID_HOME/build-tools" -type f -name aapt | sort -V | tail -n 1)"
+          test -n "$AAPT"
+          "$AAPT" dump badging "$APK" | grep -q "^package: name='com.planly.planly'"
+          "$AAPT" dump badging "$APK" | grep -q "^application-label:'Worklio'"
+          sha256sum "$APK"
