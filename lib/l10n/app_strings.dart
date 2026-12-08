@@ -2,7 +2,10 @@ import 'package:flutter/material.dart';
 
 class PlanlyLocale {
   static final ValueNotifier<Locale> current = ValueNotifier(const Locale('en'));
-  static const supported = [Locale('ro'), Locale('en')];
+  static const supported = [
+    Locale('ro'), Locale('en'), Locale('es'), Locale('de'),
+    Locale('fr'), Locale('it'), Locale('tr'), Locale('pt'),
+  ];
 }
 
 class AppStrings {
