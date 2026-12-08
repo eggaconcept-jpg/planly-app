@@ -6,7 +6,7 @@ concurrency:
 
 on:
   push:
-    branches: [main]
+    branches: [main, feature/worklio-complete-experience]
   pull_request:
     branches: [main]
 
