@@ -18,9 +18,9 @@ Worklio is a Flutter task planner for Android and iOS. The app is designed aroun
 ## Local data and collaboration
 
 - Personal task data is stored locally in SQLite.
-- Shared workspace updates are sent through a Cloudflare Workers / Durable Objects WebSocket relay.
-- The relay forwards live updates between connected participants; it does **not** persist workspace snapshots.
-- A participant joining while another participant is online can receive that participant's current snapshot. If every participant disconnects, there is no server-side history to restore from.
+- Shared workspace updates are sent through a Cloudflare Workers / SQLite-backed Durable Objects WebSocket relay.
+- The relay persists the latest workspace snapshot for each invitation room and returns it when a participant reconnects, even if everyone else is offline.
+- The relay stores the latest snapshot, not a full revision history or permanent audit log. App-side merge uses stable IDs and update timestamps.
 - The relay currently limits a room to 25 simultaneous connections. This is above the original 20-person target, but larger teams and 10,000-user scale have not been load-tested.
 - Checklist steps, comments and activity entries for shared personal tasks are included in workspace snapshots. File attachments are not yet available as a user-facing upload/download feature and file bytes are not transferred between devices.
 
@@ -57,8 +57,8 @@ flutter run
 
 ## Current limitations to validate before public release
 
-- Collaboration is live relay only, without persistent server-side snapshots or offline conflict resolution.
+- Collaboration persists the latest workspace snapshot, but does not yet provide a full revision history or robust offline conflict-resolution queue.
 - Simultaneous edits and reconnection behavior need multi-device testing.
 - Attachments do not yet have a complete file picker, transfer and download flow.
-- The 25-participant room limit and the 10,000-user overall target have not been load-tested.
+- The 25-participant room limit and the 10,000-user overall target have not been load-tested. Cloudflare Free has daily Durable Object quotas; exceeding a quota can stop further operations until reset.
 - Legal documents must be completed with the publisher's verified company and contact information before public distribution.
