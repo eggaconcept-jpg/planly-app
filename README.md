@@ -1,67 +1,64 @@
 # Worklio
 
-Worklio is a cross-platform task planner being built with Flutter for Android and iOS.
+Worklio is a Flutter task planner for Android and iOS. The app is designed around local-first storage: personal tasks are stored on the device in SQLite and do not require an account or subscription.
 
-## Current features
+## Implemented app features
 
-- Create and delete personal tasks.
-- Assign due dates and view tasks in a monthly calendar.
-- Set local reminder notifications for scheduled tasks.
-- Mark tasks as complete.
-- Save tasks locally in SQLite so they remain after the app is closed.
-- Track daily completion progress.
-- Material 3 interface.
+- Monthly calendar with date selection and daily task views.
+- Create, edit, delete, search, filter and complete tasks.
+- Due dates, multiple scheduled dates, recurrence, reminders, categories and priorities.
+- Independent completion state for each scheduled date, including the participant who completed it.
+- Optional task assignee and creator attribution.
+- Separate shared projects and a whole-workspace sharing mode.
+- Task detail screens with checklist steps, comments and activity history.
+- Romanian and English interface selection.
+- Local notifications.
+- AdMob integration with the configured Android application ID and banner unit.
 
-## Technology
+## Local data and collaboration
 
-- Flutter / Dart
-- SQLite via `sqflite`
-- GitHub for source control and collaboration
+- Personal task data is stored locally in SQLite.
+- Shared workspace updates are sent through a Cloudflare Workers / Durable Objects WebSocket relay.
+- The relay forwards live updates between connected participants; it does **not** persist workspace snapshots.
+- A participant joining while another participant is online can receive that participant's current snapshot. If every participant disconnects, there is no server-side history to restore from.
+- The relay currently limits a room to 25 simultaneous connections. This is above the original 20-person target, but larger teams and 10,000-user scale have not been load-tested.
+- Checklist steps, comments and activity entries for shared personal tasks are included in workspace snapshots. File attachments are not yet available as a user-facing upload/download feature and file bytes are not transferred between devices.
 
-## Getting started
+This is a no-required-account, local-first design. It does not depend on Supabase or Firebase for the current collaboration flow.
+
+## Android build
+
+The GitHub Actions workflow runs:
+
+```bash
+flutter pub get
+flutter analyze --no-fatal-infos
+flutter test
+dart run flutter_launcher_icons
+flutter build apk --release
+```
+
+The generated APK is uploaded as the `worklio-android-release` workflow artifact. The workflow also attempts an Android 16 emulator smoke test (install, launch and process check). A successful APK compilation alone does not prove every screen or collaboration scenario works on physical devices.
+
+## iOS
+
+The Flutter project includes an iOS target. Building a distributable iOS app requires macOS with Xcode and Apple signing credentials. Without those, the project can be built for development/simulator use but a signed IPA for installation or TestFlight cannot be provided.
+
+## Development
 
 Install the Flutter SDK and the Android or iOS development tools, then run:
 
 ```bash
-flutter create . --platforms=android,ios
 flutter pub get
 flutter analyze
 flutter test
 flutter run
 ```
 
-For iOS builds and App Store distribution, a Mac with Xcode is required. Android development can be done on Windows, macOS, or Linux.
+## Current limitations to validate before public release
 
-## Planned next steps
-
-1. Generate and verify native Android and iOS projects.
-2. Add recurring tasks and improve reminder management.
-3. Add Supabase authentication and shared workspaces.
-4. Add Supabase Realtime synchronization with row-level security.
-
-## Shared collaboration backend
-
-The initial Supabase database schema is in `supabase/schema.sql`. It creates shared workspaces, workspace membership, shared tasks, row-level security policies, and a database function for creating a workspace. Apply this SQL in the Supabase SQL Editor after creating a Supabase project. The Flutter dependency is included, but the app is not connected until the project URL and publishable key are configured and the authentication and realtime screens are implemented.
-
-Use only the Supabase project URL and publishable key in the mobile app. Never put a Supabase secret/service-role key in the app or commit it to GitHub.
-
-## Cost approach
-
-The app is designed to use free development tools and local-first storage. Realtime sharing will use a free-tier backend initially, subject to provider limits. Store registration, publishing, and any usage beyond free service limits may cost money. No paid service should be enabled without approval.
-
-
-## Local reminders
-
-Worklio can store a reminder time for a task and schedule a local notification on the device. Reminders are local to each device; they do not require a continuously running server.
-
-The notification implementation uses `flutter_local_notifications`, `timezone`, and `flutter_local_timezone`. It requests notification permission on Android and iOS, schedules reminders in the device's time zone, restores future reminders when the app starts, and cancels reminders when a task is completed or deleted.
-
-### Native project setup still required
-
-The repository currently contains the Flutter Dart source. A GitHub Actions workflow named **Generate Android and iOS projects** can create the native `android/` and `ios/` folders and commit them to `main`. Open the repository's Actions tab, select that workflow, choose **Run workflow**, and wait for it to finish. The workflow runs dependency installation, analysis, and tests before committing the generated folders.
-
-For Android scheduled notifications, ensure the app manifest includes the `RECEIVE_BOOT_COMPLETED` permission and the notification plugin's scheduled-notification receivers as documented by the package. Configure Android Gradle desugaring and the required Android Gradle Plugin version from the package's current setup guide.
-
-For iOS, verify the notification delegate setup in the generated AppDelegate against the package's current iOS setup guide.
-
-Package setup reference: https://pub.dev/packages/flutter_local_notifications
+- Collaboration is live relay only, without persistent server-side snapshots or offline conflict resolution.
+- Simultaneous edits and reconnection behavior need multi-device testing.
+- Attachments do not yet have a complete file picker, transfer and download flow.
+- The 25-participant room limit and the 10,000-user overall target have not been load-tested.
+- Legal documents must be completed with the publisher's verified company and contact information before public distribution.
