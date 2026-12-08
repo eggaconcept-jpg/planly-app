@@ -82,6 +82,7 @@ jobs:
           emulator-options: -no-window -gpu swiftshader_indirect -noaudio -no-boot-anim -no-snapshot -wipe-data
           disable-animations: true
           script: |
+            adb wait-for-device
             adb install artifacts/app-release.apk
             adb shell am start -n com.planly.planly/.MainActivity
             sleep 20
