@@ -789,6 +789,7 @@ class _PlannerHomePageState extends State<PlannerHomePage> {
         ? (await showWorklioMultiDatePicker(
               context: context,
               initialDate: _selectedDate,
+              initiallySelected: <DateTime>[_selectedDate],
               isRomanian: isRo,
             ) ?? <DateTime>[])
         : <DateTime>[];
