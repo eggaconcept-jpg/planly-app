@@ -6,7 +6,7 @@ concurrency:
 
 on:
   push:
-    branches: [main, feature/worklio-complete-experience]
+    branches: [main, feature/worklio-complete-experience, fix/workspace-sync-handshake]
   pull_request:
     branches: [main]
 
