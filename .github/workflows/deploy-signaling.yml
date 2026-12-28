@@ -2,6 +2,12 @@ name: Deploy Planly signaling
 
 on:
   workflow_dispatch:
+  push:
+    branches:
+      - worklio-build-validation
+    paths:
+      - 'signaling/**'
+      - '.github/workflows/deploy-signaling.yml'
 
 concurrency:
   group: planly-signaling-deploy
