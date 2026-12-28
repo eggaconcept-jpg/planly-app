@@ -15,8 +15,8 @@ export default {
       return Response.json({
         service: "worklio-signaling",
         status: "ok",
-        storesProjectData: false,
-        transport: "ephemeral-websocket-relay",
+        storesProjectData: true,
+        transport: "durable-websocket-relay",
         maxRoomParticipants: MAX_ROOM_PARTICIPANTS,
         maxProjectPacketBytes: MAX_PROJECT_PACKET_BYTES,
       });
@@ -61,7 +61,7 @@ export class Room {
     return new Response(null, { status: 101, webSocket: client });
   }
 
-  webSocketMessage(sender: WebSocket, message: string | ArrayBuffer): void {
+  async webSocketMessage(sender: WebSocket, message: string | ArrayBuffer): Promise<void> {
     if (typeof message !== "string" || message.length > MAX_PROJECT_PACKET_BYTES) {
       sender.close(1009, "Invalid or oversized relay packet");
       return;
@@ -89,8 +89,7 @@ export class Room {
       }
       sender.serializeAttachment({ peerId: packet.from });
 
-      // The joining participant learns about existing peers and requests
-      // their current snapshots. Existing peers are notified as well.
+      // Notify the new participant about connected peers.
       for (const peer of peers) {
         if (peer === sender || peer.readyState !== WebSocket.OPEN) continue;
         const attachment = peer.deserializeAttachment() as { peerId?: string } | null;
@@ -100,6 +99,33 @@ export class Room {
           } catch {
             try { peer.close(1011, "Relay error"); } catch {}
           }
+        }
+      }
+
+      // Restore the last accepted snapshot before allowing the joining client
+      // to publish anything. WebSocket preserves this message order.
+      const savedSnapshot = await this.state.storage.get<Record<string, unknown>>("workspace_snapshot");
+      if (savedSnapshot && sender.readyState === WebSocket.OPEN) {
+        try {
+          sender.send(JSON.stringify({
+            type: "project-update",
+            from: "worklio-relay",
+            snapshot: savedSnapshot,
+          }));
+        } catch {
+          try { sender.close(1011, "Unable to restore workspace snapshot"); } catch {}
+          return;
+        }
+      }
+
+      // Sent even for a brand-new room with no saved snapshot. New clients
+      // publish their initial state only after receiving this packet.
+      if (sender.readyState === WebSocket.OPEN) {
+        try {
+          sender.send(JSON.stringify({ type: "room-ready", from: "worklio-relay" }));
+        } catch {
+          try { sender.close(1011, "Unable to complete room handshake"); } catch {}
+          return;
         }
       }
     } else {
@@ -119,6 +145,9 @@ export class Room {
           sender.close(1009, "Project update is too large");
           return;
         }
+        // Persist the latest workspace snapshot in this room's SQLite-backed
+        // Durable Object storage. This is bounded by the existing packet cap.
+        await this.state.storage.put("workspace_snapshot", packet.snapshot);
       } else {
         // Keep legacy WebRTC signaling available to already-installed builds.
         if (!["offer", "answer", "ice"].includes(String(packet.type))) {

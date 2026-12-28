@@ -4,8 +4,7 @@ import 'dart:convert';
 import 'package:uuid/uuid.dart';
 import 'package:web_socket_channel/web_socket_channel.dart';
 
-/// Ephemeral WebSocket relay for Worklio shared-project updates.
-/// The relay forwards snapshots to connected participants and does not store them.
+/// WebSocket relay for Worklio shared-workspace snapshots and peer signaling.
 class PlanlyPeerService {
   PlanlyPeerService({required this.signalingBaseUrl});
 
@@ -54,7 +53,6 @@ class PlanlyPeerService {
       cancelOnError: false,
     );
     socket.sink.add(jsonEncode({'type': 'hello', 'from': peerId}));
-    _peerEvents.add('data-open:relay');
     _peerEvents.add('Connected to Worklio relay');
   }
 
@@ -69,6 +67,10 @@ class PlanlyPeerService {
 
     final type = packet['type'];
     final from = packet['from'] as String?;
+    if (type == 'room-ready') {
+      _messages.add({'type': 'room-ready'});
+      return;
+    }
     if (type == 'peer-present' || type == 'peer-joined') {
       if (from != null && from != peerId) {
         _peerEvents.add('data-open:$from');

@@ -15,6 +15,8 @@ class PlanlyTask {
     this.priority = 'normal',
     this.recurrence = 'none',
     this.recurrenceEnd,
+    this.createdBy,
+    this.completedByDates = const {},
   });
 
   final int? id;
@@ -30,6 +32,8 @@ class PlanlyTask {
   final String priority;
   final String recurrence;
   final DateTime? recurrenceEnd;
+  final String? createdBy;
+  final Map<String, String> completedByDates;
 
   List<DateTime> get scheduledDates {
     if (dueDates.isNotEmpty) return dueDates;
@@ -44,6 +48,7 @@ class PlanlyTask {
     DateTime? dueAt, List<DateTime>? dueDates, List<DateTime>? completedDates,
     DateTime? reminderAt, String? assignedTo, String? category,
     String? priority, String? recurrence, DateTime? recurrenceEnd,
+    String? createdBy, Map<String, String>? completedByDates,
     bool clearDueAt = false, bool clearReminderAt = false,
     bool clearAssignedTo = false, bool clearRecurrenceEnd = false,
   }) => PlanlyTask(
@@ -60,6 +65,8 @@ class PlanlyTask {
     priority: priority ?? this.priority,
     recurrence: recurrence ?? this.recurrence,
     recurrenceEnd: clearRecurrenceEnd ? null : (recurrenceEnd ?? this.recurrenceEnd),
+    createdBy: createdBy ?? this.createdBy,
+    completedByDates: completedByDates ?? this.completedByDates,
   );
 
   Map<String, Object?> toMap() => {
@@ -71,6 +78,8 @@ class PlanlyTask {
     'reminder_at': reminderAt?.toIso8601String(), 'assigned_to': assignedTo,
     'category': category, 'priority': priority, 'recurrence': recurrence,
     'recurrence_end': recurrenceEnd?.toIso8601String(),
+    'created_by': createdBy,
+    'completed_by_dates': jsonEncode(completedByDates),
   };
 
   factory PlanlyTask.fromMap(Map<String, Object?> map) {
@@ -87,6 +96,20 @@ class PlanlyTask {
       try { parsedCompletedDates.addAll((jsonDecode(rawCompletedDates) as List).whereType<String>().map(DateTime.parse)); } catch (_) {}
     }
     if (parsedCompletedDates.isEmpty && (map['is_done'] as int? ?? 0) == 1) parsedCompletedDates.addAll(parsedDates);
+    final completedByDates = <String, String>{};
+    final rawCompletedBy = map['completed_by_dates'] as String?;
+    if (rawCompletedBy != null && rawCompletedBy.isNotEmpty) {
+      try {
+        final decoded = jsonDecode(rawCompletedBy);
+        if (decoded is Map) {
+          for (final entry in decoded.entries) {
+            if (entry.key is String && entry.value is String) {
+              completedByDates[entry.key as String] = entry.value as String;
+            }
+          }
+        }
+      } catch (_) {}
+    }
     return PlanlyTask(
       id: map['id'] as int, title: map['title'] as String,
       isDone: (map['is_done'] as int) == 1,
@@ -99,6 +122,8 @@ class PlanlyTask {
       priority: map['priority'] as String? ?? 'normal',
       recurrence: map['recurrence'] as String? ?? 'none',
       recurrenceEnd: map['recurrence_end'] == null ? null : DateTime.tryParse(map['recurrence_end'] as String),
+      createdBy: map['created_by'] as String?,
+      completedByDates: completedByDates,
     );
   }
 }

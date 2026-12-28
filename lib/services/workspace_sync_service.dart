@@ -4,7 +4,8 @@ import 'peer_service.dart';
 import 'task_database.dart';
 
 /// Keeps the whole local Worklio workspace synchronized with all devices
-/// connected to the same invitation room. Cloudflare only relays live packets.
+/// connected to the same invitation room. Cloudflare restores the last
+/// accepted snapshot before allowing a client to publish its local snapshot.
 class WorkspaceSyncService {
   WorkspaceSyncService._();
 
@@ -12,12 +13,12 @@ class WorkspaceSyncService {
 
   PlanlyPeerService? _peer;
   StreamSubscription<Map<String, dynamic>>? _messages;
-  StreamSubscription<String>? _events;
   StreamSubscription<void>? _databaseChanges;
   String? _workspaceId;
+  Future<void> _incomingQueue = Future<void>.value();
+  bool _roomReady = false;
   bool _sending = false;
   bool _sendPending = false;
-  bool _sentInitialMergeReply = false;
 
   bool get isConnected => _peer?.isConnectedToRoom ?? false;
 
@@ -27,53 +28,65 @@ class WorkspaceSyncService {
     required String workspaceId,
   }) async {
     if (_workspaceId == workspaceId && isConnected) {
-      await _broadcast(database);
+      if (_roomReady) await _broadcast(database);
       return;
     }
     await disconnect();
     _workspaceId = workspaceId;
-    _sentInitialMergeReply = false;
+    _roomReady = false;
+    _sendPending = false;
+    _incomingQueue = Future<void>.value();
     final peer = PlanlyPeerService(signalingBaseUrl: signalingUrl);
     _peer = peer;
 
-    _messages = peer.messages.listen((packet) async {
-      if (packet['type'] != 'snapshot' || packet['snapshot'] is! Map) return;
-      final snapshot = Map<String, dynamic>.from(packet['snapshot'] as Map);
-      if (snapshot['workspace_id'] != _workspaceId) return;
-      try {
-        await database.mergeWorkspaceSnapshot(snapshot);
-        // Return the merged state once so tasks already on the joining
-        // device are included in the common workspace as well.
-        if (!_sentInitialMergeReply) {
-          _sentInitialMergeReply = true;
-          unawaited(_broadcast(database));
-        }
-      } catch (_) {
-        // Ignore malformed or unrelated workspace packets.
-      }
-    });
-
-    _events = peer.peerEvents.listen((event) {
-      if (event.startsWith('data-open:')) {
-        unawaited(_broadcast(database));
-      }
+    // WebSocket messages are queued so the restored snapshot is fully merged
+    // before the following room-ready packet can trigger our first broadcast.
+    _messages = peer.messages.listen((packet) {
+      _incomingQueue = _incomingQueue
+          .then((_) => _handlePacket(database, packet))
+          .catchError((Object _) {
+            // Ignore malformed or unrelated workspace packets without
+            // poisoning the queue for subsequent valid packets.
+          });
     });
 
     _databaseChanges = database.changes.listen((_) {
-      unawaited(_broadcast(database));
+      if (_roomReady) unawaited(_broadcast(database));
     });
 
     await peer.joinRoom(workspaceId);
   }
 
+  Future<void> _handlePacket(
+    TaskDatabase database,
+    Map<String, dynamic> packet,
+  ) async {
+    if (packet['type'] == 'snapshot' && packet['snapshot'] is Map) {
+      final snapshot = Map<String, dynamic>.from(packet['snapshot'] as Map);
+      if (snapshot['workspace_id'] != _workspaceId) return;
+      await database.mergeWorkspaceSnapshot(snapshot);
+      return;
+    }
+
+    if (packet['type'] == 'room-ready' && !_roomReady) {
+      // The relay sends any persisted snapshot before this control packet.
+      // Only now is it safe to publish the merged local workspace.
+      _roomReady = true;
+      await _broadcast(database);
+    }
+  }
+
   Future<void> _broadcast(TaskDatabase database) async {
     final peer = _peer;
-    if (peer == null || !peer.isConnectedToRoom) return;
+    if (!_roomReady || peer == null || !peer.isConnectedToRoom) return;
     _sendPending = true;
     if (_sending) return;
     _sending = true;
     try {
-      while (_sendPending && identical(peer, _peer) && peer.isConnectedToRoom) {
+      while (_sendPending &&
+          _roomReady &&
+          identical(peer, _peer) &&
+          peer.isConnectedToRoom) {
         _sendPending = false;
         final snapshot = await database.getWorkspaceSnapshot();
         await peer.sendProjectPacket({'type': 'snapshot', 'snapshot': snapshot});
@@ -88,14 +101,14 @@ class WorkspaceSyncService {
   Future<void> disconnect() async {
     await _databaseChanges?.cancel();
     await _messages?.cancel();
-    await _events?.cancel();
     _databaseChanges = null;
     _messages = null;
-    _events = null;
+    await _incomingQueue;
     final peer = _peer;
     _peer = null;
     _workspaceId = null;
-    _sentInitialMergeReply = false;
+    _roomReady = false;
+    _sendPending = false;
     if (peer != null) await peer.dispose();
   }
 }
