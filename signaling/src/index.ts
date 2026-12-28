@@ -102,9 +102,8 @@ export class Room {
         }
       }
 
-      // Each room is keyed by the workspace invitation ID. Restore the last
-      // accepted snapshot so a returning team can rejoin even if everyone was
-      // offline. The mobile client merges records by UUID and updated_at.
+      // Restore the last accepted snapshot before allowing the joining client
+      // to publish anything. WebSocket preserves this message order.
       const savedSnapshot = await this.state.storage.get<Record<string, unknown>>("workspace_snapshot");
       if (savedSnapshot && sender.readyState === WebSocket.OPEN) {
         try {
@@ -115,6 +114,18 @@ export class Room {
           }));
         } catch {
           try { sender.close(1011, "Unable to restore workspace snapshot"); } catch {}
+          return;
+        }
+      }
+
+      // Sent even for a brand-new room with no saved snapshot. New clients
+      // publish their initial state only after receiving this packet.
+      if (sender.readyState === WebSocket.OPEN) {
+        try {
+          sender.send(JSON.stringify({ type: "room-ready", from: "worklio-relay" }));
+        } catch {
+          try { sender.close(1011, "Unable to complete room handshake"); } catch {}
+          return;
         }
       }
     } else {
