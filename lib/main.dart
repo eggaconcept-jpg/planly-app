@@ -798,7 +798,8 @@ class _PlannerHomePageState extends State<PlannerHomePage> {
     if (recurrence != 'none' && dueDates.isNotEmpty) {
       final starts = List<DateTime>.from(dueDates);
       dueDates.clear();
-      final end = DateUtils.dateOnly(DateTime.now().add(const Duration(days: 90)));
+      final latestStart = starts.reduce((a, b) => a.isAfter(b) ? a : b);
+      final end = DateUtils.dateOnly(latestStart.add(const Duration(days: 90)));
       for (final start in starts) {
         var current = DateUtils.dateOnly(start);
         while (!current.isAfter(end)) {
